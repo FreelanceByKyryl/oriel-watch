@@ -1,18 +1,42 @@
-/* ORIEL — procedural 3D watch (three.js r128).
-   No photos and no model files: geometry + canvas textures + a studio HDR environment. */
-(function(global){
-'use strict';
-const T=global.THREE;
-if(!T)return;
-const PI=Math.PI,TAU=PI*2,SRGB=T.sRGBEncoding;
+/* ORIEL watch assets and procedural fallback. */
+import * as T from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
+
+const PI=Math.PI,TAU=PI*2;
+const ADDONS='./vendor/three/examples/jsm/libs/';
+const NODE_NAMES={
+  crystal:['crystal','sapphire'], bezel:['bezel'], hands:['hands'],
+  hour:['hour_hand','hand_hour','hour'], minute:['minute_hand','hand_minute','minute'],
+  second:['second_hand','hand_second','second'], dial:['dial'], case:['case'],
+  movement:['movement','calibre'], caseback:['caseback','back'],
+  steel:['bracelet','steel_strap'], leather:['leather','leather_strap'],
+  rotor:['rotor'], balance:['balance','balance_wheel']
+};
+const LUME_LAYER=1;
+const LAYERS={crystal:3.3,bezel:2.4,hands:1.6,dial:.8,case:0,movement:-1.1,caseback:-2.3};
+const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const registered=path=>window.ORIEL_ASSETS?.has(path);
+
+function layerTravel(progress,index){
+  const p=T.MathUtils.clamp((progress-index*.055)/.67,0,1);
+  return p<.5?4*p*p*p:1-(-2*p+2)**3/2;
+}
 
 /* ---------------- textures ---------------- */
 function tex(w,h,draw,srgb){
   const c=document.createElement('canvas');c.width=w;c.height=h;
   draw(c.getContext('2d'),w,h);
   const t=new T.CanvasTexture(c);
-  if(srgb!==false)t.encoding=SRGB;
-  t.anisotropy=8;
+  if(srgb!==false)t.colorSpace=T.SRGBColorSpace;
+  t.anisotropy=16;
   return t;
 }
 function brushedTex(){
@@ -46,10 +70,16 @@ function genevaTex(){
   });
   t.wrapS=t.wrapT=T.RepeatWrapping;return t;
 }
-function noiseTex(){
+function leatherNormal(){
   const t=tex(256,256,(g,w,h)=>{
-    g.fillStyle='#777';g.fillRect(0,0,w,h);
-    for(let i=0;i<9000;i++){const v=80+Math.random()*130|0;g.fillStyle='rgba('+v+','+v+','+v+',.5)';g.fillRect(Math.random()*w,Math.random()*h,2,2)}
+    const image=g.createImageData(w,h);
+    for(let i=0;i<image.data.length;i+=4){
+      image.data[i]=128+(Math.random()-.5)*34;
+      image.data[i+1]=128+(Math.random()-.5)*34;
+      image.data[i+2]=253;
+      image.data[i+3]=255;
+    }
+    g.putImageData(image,0,0);
   },false);
   t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(2,2);return t;
 }
@@ -166,7 +196,10 @@ function makeEnv(renderer){
   panel(18,3,[0,-6,12],2.2,0xffffff);
   panel(10,6,[0,4,-16],3.5,0xffe2b0);
   const pm=new T.PMREMGenerator(renderer);
-  return pm.fromScene(sc,0.02).texture;
+  const texture=pm.fromScene(sc,0.02).texture;
+  pm.dispose();
+  sc.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
+  return texture;
 }
 
 /* ---------------- fade helper ---------------- */
@@ -183,7 +216,7 @@ function fade(g,o){
 }
 
 /* ---------------- the watch ---------------- */
-function build(opts){
+function buildProcedural(opts){
   opts=opts||{};
   let theme=THEMES[opts.theme]?opts.theme:'blue';
   let strapKind=opts.strap==='leather'?'leather':'steel';
@@ -202,10 +235,10 @@ function build(opts){
   const ruby=reg(new T.MeshPhysicalMaterial({color:0xd0102e,metalness:0,roughness:.1,clearcoat:1,clearcoatRoughness:.05}));
   const dark=reg(new T.MeshStandardMaterial({color:0x07080a,metalness:.4,roughness:.45}));
   const lume=new T.MeshStandardMaterial({color:0xdcefe2,emissive:0x35ff95,emissiveIntensity:.05,roughness:.6,transparent:true});
-  const glass=reg(new T.MeshPhysicalMaterial({color:0xffffff,metalness:0,roughness:.02,transparent:true,opacity:.13,clearcoat:1,clearcoatRoughness:0,side:DS,depthWrite:false}));
+  const glass=reg(new T.MeshPhysicalMaterial({color:0xffffff,metalness:0,roughness:.05,ior:1.77,transparent:true,opacity:.16,clearcoat:1,clearcoatRoughness:0,side:DS,depthWrite:false}));
   const bsteel=reg(steel.clone());bsteel.transparent=true;
   const bpolish=reg(polish.clone());bpolish.transparent=true;
-  const leather=reg(new T.MeshStandardMaterial({color:0x1c140e,roughness:.72,metalness:0,bumpMap:noiseTex(),bumpScale:.8,transparent:true}));
+  const leather=reg(new T.MeshStandardMaterial({color:0x1c140e,roughness:.72,metalness:0,normalMap:leatherNormal(),normalScale:new T.Vector2(.3,.3),transparent:true}));
   const stitch=reg(new T.MeshStandardMaterial({color:0xc9b38a,roughness:.8,metalness:0,transparent:true}));
 
   const M=(geo,mat,x,y,z)=>{const m=new T.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);return m};
@@ -449,10 +482,15 @@ function build(opts){
   anchor('back',backG,0,-.9,-.31);
 
   let lastEI=1;
+  const layers=Object.entries(LAYERS);
   function update(o){
     const E=o.E||0,f=o.front===undefined?1:o.front,lu=o.lume||0;
-     P.crystal.position.z=2.9*E;P.bezel.position.z=2.1*E;P.hands.position.z=1.3*E;
-    P.dial.position.z=.62*E;P.movement.position.z=-1.05*E;P.caseback.position.z=-2.3*E;
+     layers.forEach(([name,distance],i)=>{
+      const part=name==='case'?P.caseG:P[name];
+      const e=layerTravel(E,i);
+      part.position.z=distance*e;
+      part.rotation.y=REDUCED?0:Math.sin((o.t||0)*.7+i)*e*.04;
+    });
     fade(P.crystal,f);fade(P.dial,f);fade(P.hands,f);
     const br=o.brace===undefined?1:o.brace;
     Object.keys(strapGroups).forEach(k=>{if(k===strapKind)fade(strapGroups[k],br);else strapGroups[k].visible=false});
@@ -466,7 +504,7 @@ function build(opts){
     mvF.update(ang,t);mvB.update(ang,t);
   }
   function setTheme(n){
-    if(!THEMES[n])return;
+    if(!THEMES[n]||n===theme)return;
     theme=n;
     const a=dialMat.map,b=insertMat.map;
     dialMat.map=dialTex(THEMES[n]);insertMat.map=bezelTex(THEMES[n]);
@@ -475,8 +513,281 @@ function build(opts){
   function setStrap(k){strapKind=k==='leather'?'leather':'steel'}
   function setMetal(a,b){[steel,bsteel,bzMat,crownMat].forEach(m=>m.color.set(a));[polish,fpolish,bpolish].forEach(m=>m.color.set(b||a))}
 
+  P.case=P.caseG;
+  P.hour=hourH;P.minute=minH;P.second=secH;
+  root.traverse(node=>{if(node.isMesh&&node.material===lume)node.layers.enable(LUME_LAYER)});
   return {root,parts:P,anchors,update,setTheme,setStrap,setMetal,getTheme:()=>theme};
 }
 
-global.Watch={build,makeEnv,THEMES};
-})(window);
+const modelCache=new Map();
+function loadModel(path,renderer,progress){
+  if(!modelCache.has(path)){
+    const listeners=new Set([progress]);
+    const draco=new DRACOLoader().setDecoderPath(ADDONS+'draco/gltf/');
+    const ktx=renderer && new KTX2Loader().setTranscoderPath(ADDONS+'basis/').detectSupport(renderer);
+    const loader=new GLTFLoader().setDRACOLoader(draco);
+    if(ktx)loader.setKTX2Loader(ktx);
+    const promise=loader.loadAsync(path,event=>{
+      const fraction=event.total?event.loaded/event.total:.5;
+      listeners.forEach(fn=>fn(fraction));
+    }).finally(()=>{listeners.clear();draco.dispose();ktx?.dispose()});
+    modelCache.set(path,{promise,listeners});
+    promise.catch(()=>modelCache.delete(path));
+  }else modelCache.get(path).listeners.add(progress);
+  return modelCache.get(path).promise;
+}
+
+function buildModel(source,opts){
+  const root=new T.Group(),model=source.clone(true);
+  root.add(model);
+  const names=new Map(),parts={},anchors={};
+  const canonical=name=>name.toLowerCase().replace(/[\W_]/g,'');
+  model.traverse(node=>{if(node.name)names.set(canonical(node.name),node)});
+  for(const [part,aliases] of Object.entries(NODE_NAMES)){
+    parts[part]=aliases.map(name=>names.get(canonical(name))).find(Boolean);
+  }
+  const required=[...Object.keys(LAYERS).filter(key=>key!=='hands'),'hour','minute','second'];
+  const missing=required.filter(key=>!parts[key]);
+  if(missing.length){
+    throw new Error('unmatched parts: '+missing.join(', ')+'; exported nodes: '+
+      ([...names.values()].map(node=>node.name).join(', ')||'(none)'));
+  }
+  const box=new T.Box3().setFromObject(parts.case),center=box.getCenter(new T.Vector3());
+  const size=box.getSize(new T.Vector3());
+  if(size.x<=0)throw new Error('case has no measurable width');
+  model.scale.multiplyScalar(2/size.x);
+  model.position.sub(center.multiplyScalar(2/size.x));
+  root.updateMatrixWorld(true);
+
+  // Detach layers in world space while keeping each exported hand pivot intact.
+  const layers={};
+  for(const key of Object.keys(LAYERS)){
+    const group=layers[key]=new T.Group();
+    root.add(group);
+    if(key==='hands') for(const hand of ['hour','minute','second'])group.attach(parts[hand]);
+    else group.attach(parts[key]);
+  }
+  parts.hands=layers.hands;
+  parts.caseG=parts.case;
+  for(const key of ['crystal','bezel','dial','case','movement','caseback']){
+    const bounds=new T.Box3().setFromObject(layers[key]);
+    const point=bounds.getCenter(new T.Vector3());
+    if(!bounds.isEmpty())point.y=(key==='bezel'||key==='case'||key==='caseback')?bounds.min.y:bounds.max.y;
+    const anchor=new T.Object3D();
+    anchor.position.copy(layers[key].worldToLocal(point));
+    layers[key].add(anchor);
+    anchors[key==='caseback'?'back':key]=anchor;
+  }
+  const cloned=new Map(),lume=[],dial=[],metal=[],strap=[],materials=new Set();
+  const partNodes=new Set(Object.values(parts));
+  const metallicParts=new Set([parts.case,parts.caseback,parts.steel]);
+  root.traverse(node=>{
+    if(!node.isMesh)return;
+    let under=node;
+    while(under&&!partNodes.has(under))under=under.parent;
+    const convert=original=>{
+      const materialKey=under||root;
+      if(!cloned.has(materialKey))cloned.set(materialKey,new Map());
+      const bucket=cloned.get(materialKey);
+      if(bucket.has(original))return bucket.get(original);
+      let mat=original.clone();
+      if(under===parts.crystal&&!mat.transmission){
+        mat.dispose();
+        mat=new T.MeshPhysicalMaterial({color:0xffffff,roughness:.055,transmission:1,
+          thickness:.075,ior:1.77,clearcoat:1,clearcoatRoughness:.035});
+      }
+      for(const value of Object.values(mat)){
+        if(value?.isTexture)value.anisotropy=Math.min(16,opts.aniso||16);
+      }
+      if(/lume|luminova/i.test(original.name)&&mat.emissive){
+        if(!mat.emissive.getHex())mat.emissive.set(0x64ffc5);
+        lume.push([mat,mat.emissiveIntensity]);
+      }
+      if(under===parts.dial&&mat.color&&!/lume|index|marker|print/i.test(original.name))dial.push(mat);
+      if(metallicParts.has(under)&&mat.color&&mat.metalness>=.5)metal.push([mat,mat.roughness<.2]);
+      if(under===parts.steel||under===parts.leather)strap.push(mat);
+      materials.add(mat);
+      bucket.set(original,mat);
+      return mat;
+    };
+    node.material=Array.isArray(node.material)?node.material.map(convert):convert(node.material);
+    if(!Array.isArray(node.material)&&/lume|luminova/i.test(node.material.name))node.layers.enable(LUME_LAYER);
+  });
+  let theme=opts.theme||'blue';
+  const setTheme=name=>{
+    if(!THEMES[name])return;
+    theme=name;
+    dial.forEach(mat=>mat.color.set(THEMES[name].d[0]));
+  };
+  const setStrap=kind=>{
+    if(parts.steel)parts.steel.visible=kind!=='leather'||!parts.leather;
+    if(parts.leather)parts.leather.visible=kind==='leather'||!parts.steel;
+  };
+  const setMetal=(base,polish)=>metal.forEach(([mat,p])=>mat.color.set(p&&polish?polish:base));
+  const pivots=['hour','minute','second','rotor','balance'].map(key=>parts[key]?.quaternion.clone());
+  const axis=new T.Vector3(0,0,1);
+  const gears=[];
+  parts.movement.traverse(node=>{if(/^gear/i.test(node.name))gears.push([node,node.rotation.z])});
+  let lastDark=-1;
+  const travelLayers=Object.entries(LAYERS);
+  function update(o){
+    travelLayers.forEach(([key,distance],i)=>{
+      const travel=layerTravel(o.E||0,i);
+      layers[key].position.z=distance*travel;
+      layers[key].rotation.y=REDUCED?0:Math.sin((o.t||0)*.7+i)*travel*.04;
+    });
+    const front=o.front??1;
+    for(const key of ['crystal','bezel','hands','dial'])layers[key].visible=front>.45;
+    for(const mat of strap)mat.visible=(o.brace??1)>.25;
+    const d=new Date(),s=d.getSeconds()+d.getMilliseconds()/1000,m=d.getMinutes()+s/60,h=d.getHours()%12+m/60;
+    const angle=[-h*PI/6,-m*PI/30,-s*PI/30,(o.ang||0)*.32,Math.sin((o.t||0)*7+(o.ang||0))*.9];
+    ['hour','minute','second','rotor','balance'].forEach((key,i)=>{
+      parts[key]?.quaternion.copy(pivots[i]);
+      parts[key]?.rotateOnAxis(axis,angle[i]);
+    });
+    gears.forEach(([node,z],i)=>{node.rotation.z=z+(o.ang||0)*(i%2?-1:1)*(1+i*.13)});
+    for(const [mat,intensity] of lume)mat.emissiveIntensity=intensity+(o.lume||0)*2.5;
+    if(Math.abs((o.dark||0)-lastDark)>.01){
+      lastDark=o.dark||0;
+      for(const mat of materials)mat.envMapIntensity=1-lastDark*.88;
+    }
+  }
+  setStrap(opts.strap);
+  return {root,parts,anchors,update,setTheme,setStrap,setMetal,getTheme:()=>theme};
+}
+
+/* The API stays synchronous. ready resolves once the selected asset or fallback is mounted. */
+function build(opts={}){
+  const root=new T.Group(),parts={},anchors={};
+  let watch,theme=opts.theme||'blue',strap=opts.strap||'steel',metal,last;
+  const mount=value=>{
+    watch=value;
+    root.add(value.root);
+    Object.assign(parts,value.parts);
+    Object.assign(anchors,value.anchors);
+    value.setTheme(theme);
+    value.setStrap(strap);
+    if(metal)value.setMetal(...metal);
+    if(last)value.update(last);
+    opts.onProgress?.(1);
+  };
+  const fallback=()=>mount(buildProcedural({...opts,theme,strap}));
+  let ready;
+  if(opts.glb&&registered(opts.glb)){
+    ready=loadModel(opts.glb,opts.renderer,opts.onProgress||(()=>{}))
+      .then(gltf=>mount(buildModel(gltf.scene,opts))).catch(error=>{
+        console.warn('ORIEL could not use '+opts.glb+'. Using procedural watch.',error);
+        fallback();
+      });
+  }else{
+    fallback();
+    ready=Promise.resolve();
+  }
+  return {root,parts,anchors,ready,
+    update(o){last=o;watch?.update(o)},
+    setTheme(name){if(THEMES[name]){theme=name;watch?.setTheme(name)}},
+    setStrap(kind){strap=kind;watch?.setStrap(kind)},
+    setMetal(...colors){metal=colors;watch?.setMetal(...colors)},
+    getTheme:()=>theme
+  };
+}
+
+function studioEnvironment(renderer,scene){
+  scene.environment=makeEnv(renderer);
+  const path='assets/hdr/studio.hdr';
+  if(!registered(path))return;
+  new RGBELoader().loadAsync(path).then(hdr=>{
+    const pm=new T.PMREMGenerator(renderer),ambient=pm.fromEquirectangular(hdr);
+    scene.environment.dispose();
+    scene.environment=ambient.texture;
+    pm.dispose();
+    hdr.dispose();
+  }).catch(error=>console.warn('ORIEL studio HDRI unavailable. Using studio lights.',error));
+}
+
+function createPipeline(renderer,scene,camera){
+  const mobile=matchMedia('(pointer: coarse)').matches;
+  let ratio=Math.min(devicePixelRatio||1,mobile?1.25:1.75);
+  let width=1,height=1,frames=0,total=0,composer,bloom;
+  renderer.setPixelRatio(ratio);
+  const vignette={uniforms:{tDiffuse:{value:null},glow:{value:null},amount:{value:0},
+    texel:{value:new T.Vector2()}},vertexShader:`
+    varying vec2 uvOut;
+    void main(){uvOut=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}
+  `,fragmentShader:`
+    uniform sampler2D tDiffuse;
+    uniform sampler2D glow;
+    uniform float amount;
+    uniform vec2 texel;
+    varying vec2 uvOut;
+    void main(){
+      vec4 color=texture2D(tDiffuse,uvOut);
+      if(amount>0.0){
+        vec3 halo=vec3(0.0);
+        for(int i=0;i<8;i++){
+          float angle=float(i)*.785398;
+          halo+=texture2D(glow,uvOut+vec2(cos(angle),sin(angle))*texel*2.7).rgb;
+        }
+        color.rgb+=halo*amount*.065*color.a;
+      }
+      color.rgb*=1.0-.16*smoothstep(.15,.68,length(uvOut-.5));
+      gl_FragColor=color;
+    }
+  `};
+  if(!mobile&&!REDUCED&&(devicePixelRatio||1)<=2){
+    composer=new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene,camera));
+    const aa=new ShaderPass(FXAAShader);
+    composer.addPass(aa);
+    bloom=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType});
+    const finish=new ShaderPass(vignette);
+    finish.uniforms.glow.value=bloom.texture;
+    composer.addPass(finish);
+    composer.finish=finish;
+    composer.addPass(new OutputPass());
+    composer.setPixelRatio(ratio);
+    composer.resizeAA=()=>aa.material.uniforms.resolution.value.set(1/(width*ratio),1/(height*ratio));
+  }
+  return {
+    resize(w,h){
+      width=w;height=h;
+      renderer.setSize(w,h,false);
+      composer?.setSize(w,h);
+      composer?.resizeAA();
+      bloom?.setSize(Math.max(1,w>>2),Math.max(1,h>>2));
+    },
+    render(dt,lume=0){
+      if(dt>0&&frames<75){frames++;total+=dt}
+      if(frames===75&&(total/frames>.026)){
+        composer?.passes.forEach(pass=>pass.dispose?.());
+        composer?.dispose();
+        composer=null;
+        bloom?.dispose();
+        bloom=null;
+        ratio=1;
+        renderer.setPixelRatio(ratio);
+        renderer.setSize(width,height,false);
+        frames++;
+      }
+      if(composer){
+        if(lume>.03){
+          const mask=camera.layers.mask;
+          camera.layers.set(LUME_LAYER);
+          renderer.setRenderTarget(bloom);
+          renderer.clear();
+          renderer.render(scene,camera);
+          renderer.setRenderTarget(null);
+          camera.layers.mask=mask;
+        }
+        composer.finish.uniforms.amount.value=lume>.03?lume:0;
+        composer.finish.uniforms.texel.value.set(1/bloom.width,1/bloom.height);
+        composer.render(dt);
+      }
+      else renderer.render(scene,camera);
+    }
+  };
+}
+
+const Watch={build,makeEnv,studioEnvironment,createPipeline,THEMES};
+window.Watch=Watch;
+export { T, Watch };

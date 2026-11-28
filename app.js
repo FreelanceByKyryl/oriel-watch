@@ -1,3 +1,4 @@
+import { T, Watch } from './watch.js';
 /* ORIEL — home page: custom inertial scroll + scroll-driven 3D timeline */
 (function(){
 'use strict';
@@ -9,23 +10,28 @@ const FINE=matchMedia('(hover:hover) and (pointer:fine)').matches;
 const root=document.documentElement;
 const loader=$('#loader');
 
-function fail(msg){loader.innerHTML='<p class="ld-err">'+msg+'</p>'}
-if(!window.THREE||!window.Watch){fail('The 3D engine could not load. Please check your internet connection and reload the page.');return}
-const T=THREE;
+function fail(msg){
+  loader.remove(); root.classList.remove('lock');
+  root.classList.add('no-webgl');
+  document.querySelector('.hero .in').insertAdjacentText('beforeend',msg);
+}
+if(!Watch){fail('The 3D engine could not load. Please check your internet connection and reload the page.');return}
+
 
 let renderer;
 try{
   renderer=new T.WebGLRenderer({canvas:$('#gl'),antialias:true,alpha:true,powerPreference:'high-performance'});
 }catch(e){fail('Your browser could not start WebGL.');return}
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
-renderer.outputEncoding=T.sRGBEncoding;
+
+renderer.outputColorSpace=T.SRGBColorSpace;
 renderer.toneMapping=T.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.05;
 renderer.setClearColor(0x000000,0);
 
 const scene=new T.Scene();
-scene.environment=Watch.makeEnv(renderer);
+Watch.studioEnvironment(renderer,scene);
 const cam=new T.PerspectiveCamera(30,1,.05,80);
+const pipeline=Watch.createPipeline(renderer,scene,cam);
 const rig=new T.Group();rig.rotation.order='YXZ';scene.add(rig);
 const kl=new T.DirectionalLight(0xfff1dc,1.1);kl.position.set(-3,4,6);scene.add(kl);
 const rl=new T.DirectionalLight(0x9db8ff,.7);rl.position.set(5,1,-3);scene.add(rl);
@@ -38,7 +44,7 @@ k(.08,{});
 k(.17,{yaw:-34,pitch:8,D:4.7,px:1.2});
 k(.23,{yaw:-62,pitch:12,D:4.6});
 k(.27,{});
-k(.34,{yaw:-62,pitch:12,D:10.2,px:-.9,E:1});
+k(.34,{yaw:-62,pitch:12,D:11.6,px:.85,E:1});
 k(.43,{});
 k(.48,{yaw:-34,pitch:6,D:4.6,px:0,front:0});
 k(.52,{yaw:0,pitch:0,D:2.3,E:0});
@@ -52,10 +58,11 @@ k(.88,{yaw:-196,pitch:-6});
 k(.93,{yaw:-330,pitch:8,px:1.25});
 k(1,{yaw:-360,pitch:0,D:6.4,px:0});
 const KEYS=['yaw','pitch','D','px','py','E','front','lume','dark'];
+const sampleState={};
 function sample(p){
   let i=0;
   while(i<KF.length-2&&p>KF[i+1][0])i++;
-  const a=KF[i],b=KF[i+1],t=clamp((p-a[0])/(b[0]-a[0])),e=t*t*(3-2*t),o={};
+  const a=KF[i],b=KF[i+1],t=clamp((p-a[0])/(b[0]-a[0])),e=t*t*(3-2*t),o=sampleState;
   KEYS.forEach(key=>{o[key]=a[1][key]+(b[1][key]-a[1][key])*e});
   return o;
 }
@@ -78,7 +85,12 @@ const RAIL=[['Dive',0],['Design',.17],['Anatomy',.34],['Inside',.58],['Lume',.74
 const rail=$('#rail');
 rail.innerHTML=RAIL.map(r=>'<button data-go="'+r[1]+'"><span>'+r[0]+'</span><i></i></button>').join('');
 const railBtns=$$('#rail button');
-const panels=$$('.panel').map(el=>({el:el,a:+el.dataset.a,b:+el.dataset.b}));
+const panels=$$('.panel').map(el=>({el,a:+el.dataset.a,b:+el.dataset.b}));
+for(const {el} of panels){
+  const heading=el.querySelector('h1,h2');
+  heading.innerHTML=heading.innerHTML.split(/<br\s*\/?\s*>/i).map(line=>
+    '<span class="headline-line"><span>'+line+'</span></span>').join('');
+}
 const SECS=[[.12,'Dive'],[.27,'Design'],[.48,'Anatomy'],[.68,'Inside'],[.82,'Lume'],[.91,'Finishes'],[.975,'Specs'],[2,'Reserve']];
 const pctEl=$('#pct'),secEl=$('#secname'),hint=$('#hint'),bgword=$('#bgword'),nav=$('.nav');
 
@@ -105,7 +117,7 @@ let curx=0,cury=0;
 
 /* ---------- resize ---------- */
 function resize(){
-  renderer.setSize(innerWidth,innerHeight,false);
+  pipeline.resize(innerWidth,innerHeight,false);
   cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
 }
 addEventListener('resize',resize);
@@ -115,6 +127,7 @@ let watch,prog=0,drive=0,last=performance.now(),t0=performance.now(),capI=-1,rai
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(document.hidden)return;
   const target=clamp(scrollY/maxScroll()),before=prog;
   prog+=(target-prog)*(RM?1:1-Math.exp(-dt*5));
   if(Math.abs(target-prog)<2e-5)prog=target;
@@ -123,30 +136,53 @@ const t=now/1000,s=sample(prog);kl.position.x=-3+Math.sin(t*.6)*4;
   const intro=RM?1:1-Math.pow(1-clamp((now-t0)/2600),3);
   const asp=cam.aspect;
 
-  tx+=(mx-tx)*.05;ty+=(my-ty)*.05;
+  const pointerEase=RM?0:1-Math.exp(-dt*4);
+  tx+=(mx-tx)*pointerEase;ty+=(my-ty)*pointerEase;
   const sx=Math.min(1,asp/1.5),portrait=asp<.9;
-  rig.position.set(s.px*sx,s.py+(portrait?.55:0)+(prog<.1?Math.sin(t*.9)*.03:0),0);
+  document.body.style.setProperty('--dive-shadow',(1-s.E*.75)*(1-s.dark*.7));
+  rig.position.set(s.px*sx,s.py+(portrait?.55:0)+(!RM&&prog<.1?Math.sin(t*.9)*.03:0),0);
   rig.rotation.y=s.yaw*Math.PI/180+tx*.22-(1-intro)*Math.PI*1.1;
   rig.rotation.x=s.pitch*Math.PI/180+ty*.14;
   const D=s.D*Math.max(1,1.1/(asp*1.15))*(1+(1-intro)*.9);
   cam.position.set(0,0,D);cam.lookAt(0,0,0);
 
   watch.update({t:t,ang:t*.55+drive,E:s.E,front:s.front,lume:s.lume,dark:s.dark,brace:1-sm(0,.5,s.E)});
-  renderer.render(scene,cam);
+  pipeline.render(dt,s.lume);
 
   /* labels */
   const lo=sm(.30,.345,prog)*(1-sm(.43,.46,prog));
-  LABS.forEach(l=>{
-    if(lo<.01){if(l.el.style.opacity!=='0')l.el.style.opacity='0';return}
-    v3.setFromMatrixPosition(watch.anchors[l.k].matrixWorld).project(cam);
-    l.el.style.opacity=lo.toFixed(3);
-    l.el.style.transform='translate3d('+((v3.x*.5+.5)*innerWidth).toFixed(1)+'px,'+((-v3.y*.5+.5)*innerHeight).toFixed(1)+'px,0)';
-  });
+  if(lo>.01){
+    const columns={up:[],down:[]};
+    LABS.forEach(l=>{
+      v3.setFromMatrixPosition(watch.anchors[l.k].matrixWorld).project(cam);
+      l.x=(v3.x*.5+.5)*innerWidth;
+      l.y=(-v3.y*.5+.5)*innerHeight;
+      columns[l.side].push(l);
+    });
+    Object.values(columns).forEach(row=>{
+      row.sort((a,b)=>a.x-b.x);
+      const spacing=Math.min(160,(innerWidth-32)/row.length);
+      let end=16;
+      row.forEach((l,i)=>{
+        const x=clamp(l.x-40,end,innerWidth-16-(row.length-i)*spacing);
+        end=x+spacing;
+        l.sx=l.sx===undefined||RM?x:l.sx+(x-l.sx)*(1-Math.exp(-dt*14));
+        l.sy=l.sy===undefined||RM?l.y:l.sy+(l.y-l.sy)*(1-Math.exp(-dt*14));
+        l.el.style.opacity=lo;
+        l.el.style.transform='translate3d('+l.sx+'px,'+l.sy+'px,0)';
+        l.el.style.setProperty('--anchor-x',(l.x-l.sx)+'px');
+      });
+    });
+  }else LABS.forEach(l=>{l.el.style.opacity=0;l.sx=l.sy=undefined});
 
   /* panels */
   panels.forEach(pn=>{
     const i=sm(pn.a,pn.a+.025,prog),o=i*(1-sm(pn.b-.025,pn.b,prog));
     pn.el.style.opacity=o.toFixed(3);
+    if(o>.01&&!RM){
+      pn.el.style.setProperty('--line-shift',100*(1-i)+'%');
+      pn.el.style.setProperty('--line-shift-next',100*(1-i*i)+'%');
+    }
     pn.el.style.visibility=o>.01?'visible':'hidden';
     pn.el.style.transform='translateY('+(((1-i)*40)-sm(pn.b-.03,pn.b,prog)*40).toFixed(1)+'px)';
   });
@@ -167,23 +203,20 @@ const t=now/1000,s=sample(prog);kl.position.x=-3+Math.sin(t*.6)*4;
 /* ---------- boot ---------- */
 const ldn=$('#ldn'),ldl=$('#ldl');
 const setPct=v=>{ldn.textContent=v;ldl.style.transform='scaleX('+(v/100)+')'};
-const tick=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,16)));
+const tick=()=>new Promise(r=>requestAnimationFrame(r));
 async function boot(){
   history.scrollRestoration='manual';scrollTo(0,0);
   setPct(8);
-  try{
-    await Promise.race([
-      Promise.all([document.fonts.load('500 40px "Bodoni Moda"'),document.fonts.load('600 40px Manrope'),document.fonts.load('500 40px Manrope')]),
-      new Promise(r=>setTimeout(r,3000))
-    ]);
-  }catch(e){}
-  setPct(35);await tick();
-  watch=Watch.build({theme:'blue',strap:'steel',aniso:renderer.capabilities.getMaxAnisotropy()});
+  await tick();
+  watch=Watch.build({theme:'blue',strap:'steel',glb:window.ORIEL_MODELS[0].glb,
+    renderer,aniso:renderer.capabilities.getMaxAnisotropy(),
+    onProgress:fraction=>setPct(Math.round(8+fraction*84))});
   rig.add(watch.root);
-  setPct(75);await tick();
+  await watch.ready;
   resize();
-  watch.update({t:0,ang:0,E:0,front:1,lume:0,dark:0,brace:1});
-  renderer.render(scene,cam);
+  cam.position.z=5.4;
+  watch.update({E:0});
+  pipeline.render(0);
   setPct(100);await tick();
   loader.classList.add('out');
   root.classList.remove('lock');

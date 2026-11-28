@@ -1,3 +1,4 @@
+import { T, Watch } from './watch.js';
 /* ORIEL — shop: multi-model 3D configurator + bag */
 (function(){
 'use strict';
@@ -15,7 +16,7 @@ const price=(m,t,s)=>m.p+COL[t].p+STRAP[s].d;
 let cart=[];
 try{cart=JSON.parse(localStorage.getItem('oriel_cart3')||'[]')}catch(e){}
 const parse=k=>{const a=String(k).split('|');return{m:MD.find(x=>x.id===a[0]),t:a[1],s:a[2]}};
-cart=cart.filter(x=>{const p=parse(x.k);return p.m&&COL[p.t]&&STRAP[p.s]&&x.q>0});
+cart=(Array.isArray(cart)?cart:[]).filter(x=>x&&Number.isInteger(x.q)).filter(x=>{const p=parse(x.k);return p.m&&COL[p.t]&&STRAP[p.s]&&x.q>0});
 const save=()=>{try{localStorage.setItem('oriel_cart3',JSON.stringify(cart))}catch(e){}};
 const drawer=$('#drawer'),veil=$('#veil'),dbody=$('#dbody');
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2400)}
@@ -32,7 +33,7 @@ const closeCart=()=>{drawer.classList.remove('open');veil.classList.remove('open
 dbody.addEventListener('click',e=>{
   const b=e.target.closest('[data-q]');if(!b)return;
   const i=b.dataset.q.lastIndexOf(':'),key=b.dataset.q.slice(0,i),it=cart.find(x=>x.k===key);if(!it)return;
-  it.q+=+b.dataset.q.slice(i+1);if(it.q<=0)cart=cart.filter(x=>x!==it);
+  it.q+=+b.dataset.q.slice(i+1);if(it.q<=0)cart=(Array.isArray(cart)?cart:[]).filter(x=>x&&Number.isInteger(x.q)).filter(x=>x!==it);
   save();renderCart();
 });
 $('#cartbtn').addEventListener('click',openCart);
@@ -59,15 +60,13 @@ function refresh(){
   $$('#models button').forEach(x=>x.classList.toggle('on',x.dataset.m===state.m.id));
   $$('#strap button').forEach(x=>x.classList.toggle('on',x.dataset.s===state.strap));
 }
-function applyModel(spin){
-  if(watch){watch.setMetal(state.m.mc,state.m.pc);watch.setTheme(state.theme);if(spin)cur.yaw-=240}
-  refresh();
-}
 $('#models').addEventListener('click',e=>{
   const b=e.target.closest('[data-m]');if(!b)return;
+  if(b.dataset.m===state.m.id)return;
   state.m=MD.find(m=>m.id===b.dataset.m);state.theme=state.m.theme;
   try{history.replaceState(null,'','?w='+state.m.id)}catch(err){}
-  applyModel(true);
+  refresh();
+  selectWatch?.(true);
 });
 $('#sw').addEventListener('click',e=>{
   const b=e.target.closest('[data-c]');if(!b)return;
@@ -77,34 +76,36 @@ $('#strap').addEventListener('click',e=>{
   const b=e.target.closest('[data-s]');if(!b)return;
   state.strap=b.dataset.s;if(watch)watch.setStrap(state.strap);refresh();
 });
-let watch=null;
+let watch=null,selectWatch;
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cur={yaw:0,pitch:0,E:0,D:5.4,dark:0,lume:0};
 refresh();
 
 /* 3D viewer */
-if(!window.THREE||!window.Watch){
+if(!Watch){
   stage.insertAdjacentHTML('beforeend','<p style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:rgba(239,233,221,.6)">The 3D viewer could not load. Please check your internet connection.</p>');
   return;
 }
-const T=THREE;
+
 let renderer;
 try{renderer=new T.WebGLRenderer({canvas:$('#gl'),antialias:true,alpha:true,powerPreference:'high-performance'})}
 catch(e){stage.insertAdjacentHTML('beforeend','<p style="position:absolute;inset:0;display:grid;place-items:center;color:rgba(239,233,221,.6)">Your browser could not start WebGL.</p>');return}
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
-renderer.outputEncoding=T.sRGBEncoding;
+
+renderer.outputColorSpace=T.SRGBColorSpace;
 renderer.toneMapping=T.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.15;
 renderer.setClearColor(0x000000,0);
 const scene=new T.Scene();
-scene.environment=Watch.makeEnv(renderer);
+Watch.studioEnvironment(renderer,scene);
 const cam=new T.PerspectiveCamera(30,1,.05,80);
+const pipeline=Watch.createPipeline(renderer,scene,cam);
 const rig=new T.Group();rig.rotation.order='YXZ';scene.add(rig);
 const kl=new T.DirectionalLight(0xfff1dc,1.1);kl.position.set(-3,4,6);scene.add(kl);
 const rl=new T.DirectionalLight(0x9db8ff,.7);rl.position.set(5,1,-3);scene.add(rl);
 
 function resize(){
   const w=stage.clientWidth||innerWidth,h=stage.clientHeight||innerHeight;
-  renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+  pipeline.resize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
 }
 if(window.ResizeObserver)new ResizeObserver(resize).observe(stage);
 addEventListener('resize',resize);
@@ -113,7 +114,7 @@ const VIEWS={
   front:{yaw:0,pitch:0,E:0,D:5.4,dark:0,lume:0},
   side:{yaw:-58,pitch:10,E:0,D:5,dark:0,lume:0},
   back:{yaw:-180,pitch:0,E:0,D:5,dark:0,lume:0},
-  parts:{yaw:-62,pitch:12,E:1,D:10,dark:0,lume:0},
+  parts:{yaw:-62,pitch:12,E:1,D:11.7,dark:0,lume:0},
   lume:{yaw:0,pitch:0,E:0,D:5.4,dark:1,lume:1}
 };
 let view='front';
@@ -126,7 +127,7 @@ $('#views').addEventListener('click',e=>{
 
 let drag=false,lx=0,ly=0;
 stage.addEventListener('pointerdown',e=>{if(e.target.closest('.views'))return;drag=true;lx=e.clientX;ly=e.clientY});
-addEventListener('pointerup',()=>{drag=false});
+for(const type of ['pointerup','pointercancel'])addEventListener(type,()=>{drag=false});
 addEventListener('pointermove',e=>{
   if(!drag)return;
   tgt.yaw+=(e.clientX-lx)*.45;
@@ -134,37 +135,74 @@ addEventListener('pointermove',e=>{
   lx=e.clientX;ly=e.clientY;
 });
 
-let last=performance.now(),intro=0;
+let last=performance.now(),intro=0,onScreen=true;
+if(window.IntersectionObserver)new IntersectionObserver(([entry])=>{
+  onScreen=entry.isIntersecting;
+}).observe(stage);
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(.05,(now-last)/1000);last=now;
-  const t=now/1000,k=1-Math.exp(-dt*5);
+  if(document.hidden||!onScreen)return;
+  const t=now/1000,k=RM?1:1-Math.exp(-dt*5);
   kl.position.x=-3+Math.sin(t*.6)*4;
-  intro=Math.min(1,intro+dt/2.2);
+  intro=RM?1:Math.min(1,intro+dt/2.2);
   const ie=1-Math.pow(1-intro,3);
   Object.keys(VIEWS.front).forEach(key=>{cur[key]+=(tgt[key]-cur[key])*k});
-  const sway=(!drag&&view==='front')?Math.sin(t*.5)*7:0,asp=cam.aspect;
-  rig.position.set(0,Math.sin(t*.9)*.03+(asp<.9?.35:0),0);
+  const sway=(!RM&&!drag&&view==='front')?Math.sin(t*.5)*7:0,asp=cam.aspect;
+  rig.position.set(cur.E*.65,(RM?0:Math.sin(t*.9)*.03)+(asp<.9?.35:0),0);
   rig.rotation.y=(cur.yaw+sway)*Math.PI/180-(1-ie)*Math.PI*1.1;
   rig.rotation.x=cur.pitch*Math.PI/180;
   const D=cur.D*Math.max(1,1.1/(asp*1.15))*(1+(1-ie)*.6);
   cam.position.set(0,0,D);cam.lookAt(0,0,0);
-  watch.update({t:t,ang:t*.55,E:cur.E,front:1,lume:cur.lume,dark:cur.dark,brace:1-clamp(cur.E*1.6,0,1)});
-  renderer.render(scene,cam);
+  stage.style.setProperty('--dive-shadow',(1-cur.E*.75)*(1-cur.dark*.7));
+  watch?.update({t:t,ang:t*.55,E:cur.E,front:1,lume:cur.lume,dark:cur.dark,brace:1-clamp(cur.E*1.6,0,1)});
+  pipeline.render(dt,cur.lume);
 }
 
-async function boot(){
-  try{
-    await Promise.race([
-      Promise.all([document.fonts.load('500 40px "Bodoni Moda"'),document.fonts.load('500 40px Manrope'),document.fonts.load('600 40px Manrope')]),
-      new Promise(r=>setTimeout(r,3000))
-    ]);
-  }catch(e){}
-  watch=Watch.build({theme:state.theme,strap:state.strap});
-  watch.setMetal(state.m.mc,state.m.pc);
+const watches=new Map(),progress=$('#model-progress');
+let selection=0;
+selectWatch=async spin=>{
+  const model=state.m,request=++selection;
+  if(!watches.has(model.id)){
+    progress.hidden=false;
+    progress.value=0;
+    watches.set(model.id,Watch.build({glb:model.glb,theme:model.theme,renderer,
+      aniso:renderer.capabilities.getMaxAnisotropy(),onProgress:fraction=>{
+        if(state.m===model)progress.value=fraction;
+      }}));
+  }
+  const selected=watches.get(model.id);
+  if(selected!==watch)progress.hidden=false;
+  await selected.ready;
+  if(request!==selection)return;
+  progress.hidden=true;
+  selected.setTheme(state.theme);
+  selected.setMetal(model.mc,model.pc);
+  selected.setStrap(state.strap);
+  watch?.root.removeFromParent();
+  watch=selected;
   rig.add(watch.root);
-  resize();
-  requestAnimationFrame(frame);
+  if(spin&&!RM)cur.yaw=tgt.yaw-260;
+};
+function showArrival(){
+  let id;
+  try{
+    id=sessionStorage.getItem('oriel-transition');
+    sessionStorage.removeItem('oriel-transition');
+  }catch{}
+  const path='assets/img/'+id+'.jpg';
+  if(RM||id!==state.m.id||!window.ORIEL_ASSETS.has(path))return;
+  const image=new Image();
+  image.className='watch-arrival';
+  image.alt='';
+  image.onload=()=>{
+    stage.append(image);
+    image.addEventListener('animationend',()=>image.remove(),{once:true});
+  };
+  image.src=path;
 }
-boot().catch(err=>console.error(err));
+showArrival();
+resize();
+selectWatch(false);
+requestAnimationFrame(frame);
 })();

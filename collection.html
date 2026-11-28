@@ -2,11 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<link rel="icon" href="assets/oriel.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ORIEL — Collection</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@400;500;600&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="col">
@@ -22,25 +20,72 @@
     <p class="lead">Four watches, one maison. Pick one to see it in 3D and make it yours.</p>
   </div>
   <div class="cards" id="cards"></div>
+  <figure class="macro reveal">
+    <div class="photo" id="macro-photo"></div>
+    <figcaption>Calibre ORI-01 <span>The movement in detail</span></figcaption>
+  </figure>
+  <div class="cards" id="more-cards"></div>
 </main>
 <footer class="foot">
   <h2 class="giant">ORIEL</h2>
   <p class="note">Concept project · fictional maison · no real products are sold</p>
 </footer>
+<script src="assets.js"></script>
 <script src="models.js"></script>
 <script>
-(function(){
-  const M=window.ORIEL_MODELS,n=new Date(),s=n.getHours()*3600+n.getMinutes()*60+n.getSeconds();
-  document.getElementById('cards').innerHTML=M.map((m,i)=>
-    '<a class="card" href="shop.html?w='+m.id+'" style="--i:'+i+'">'+
-    '<div class="wd" style="--m1:'+m.m[0]+';--m2:'+m.m[1]+';--d1:'+m.dc[0]+';--d2:'+m.dc[1]+'"><div class="face">'+
-    '<i class="h1" style="animation-duration:43200s;animation-delay:-'+(s%43200)+'s"></i>'+
-    '<i class="h2" style="animation-duration:3600s;animation-delay:-'+(s%3600)+'s"></i>'+
-    '<i class="h3" style="animation-duration:60s;animation-delay:-'+(s%60)+'s"></i></div></div>'+
-    '<h3>'+m.n+'</h3><small>'+m.t+' · '+m.mat+'</small><b>€'+m.p.toLocaleString('en-US')+'</b><span class="go">View in 3D →</span></a>'
-  ).join('');
-  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});
-  document.querySelectorAll('.card').forEach(c=>io.observe(c));
+(() => {
+  const assets=window.ORIEL_ASSETS;
+  function photo(frame,stem,alt,secondary=false){
+    const path='assets/img/'+stem;
+    if(!assets.has(path+'.jpg'))return;
+    const img=document.createElement('img');
+    img.width=1200;
+    img.height=1500;
+    img.loading='lazy';
+    img.decoding='async';
+    img.alt=alt;
+    if(secondary)img.className='alternate';
+    const sizes=[600,1200].filter(w=>assets.has(path+'-'+w+'.jpg'));
+    img.srcset=[...sizes.map(w=>path+'-'+w+'.jpg '+w+'w'),
+      ...(!sizes.includes(1200)?[path+'.jpg 1200w']:[])].join(', ');
+    img.sizes=stem==='movement'?'90vw':'(max-width: 640px) 90vw, 44vw';
+    img.addEventListener('load',()=>img.classList.add('loaded'),{once:true});
+    img.addEventListener('error',()=>img.remove(),{once:true});
+    img.src=path+'.jpg';
+    frame.append(img);
+  }
+
+  const rows=['cards','more-cards'].map(id=>document.getElementById(id));
+  window.ORIEL_MODELS.forEach((model,i)=>{
+    const card=document.createElement('a');
+    card.className='card reveal';
+    card.href='shop.html?w='+model.id;
+    card.innerHTML='<div class="photo"></div><div class="card-copy"><h3>'+model.n+
+      '</h3><small>'+model.t+' · '+model.mat+'</small><b>€'+model.p.toLocaleString('en-US')+
+      '</b><span class="go">View in 3D →</span></div>';
+    const frame=card.querySelector('.photo');
+    photo(frame,model.id,model.n);
+    photo(frame,model.id+'-detail','',true);
+    card.addEventListener('pointerenter',()=>card.classList.add('interactive'));
+    card.addEventListener('pointerleave',()=>card.classList.remove('interactive'));
+    card.addEventListener('click',e=>{
+      if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+      const image=frame.querySelector('img.loaded');
+      if(!image)return;
+      try{sessionStorage.setItem('oriel-transition',model.id)}catch{}
+    });
+    rows[Math.floor(i/2)].append(card);
+  });
+  photo(document.getElementById('macro-photo'),'movement','Detail of the ORI-01 movement');
+  const reveals=document.querySelectorAll('.reveal');
+  if('IntersectionObserver' in window){
+    const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
+      if(!entry.isIntersecting)return;
+      entry.target.classList.add('in');
+      observer.unobserve(entry.target);
+    }),{threshold:.12});
+    reveals.forEach(el=>observer.observe(el));
+  }else reveals.forEach(el=>el.classList.add('in'));
 })();
 </script>
 </body>
