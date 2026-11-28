@@ -22,19 +22,16 @@
 
 <main>
   <section class="sh-hero">
-    <div class="sh-stage photograph" id="stage">
-      <canvas id="gl"></canvas>
-      <img class="shop-portrait" id="portrait" src="assets/img/abyssal.webp" alt="Studio watch portrait">
-      <progress id="model-progress" aria-label="Loading 3D model" max="1" hidden></progress>
-      <div class="views" id="views">
-        <button class="on" data-v="photo">Photo</button>
-        <button data-v="front">Front</button>
-        <button data-v="side">Side</button>
-        <button data-v="back">Back</button>
-        <button data-v="parts">Anatomy</button>
-        <button data-v="lume">Lume</button>
+    <div class="sh-stage" id="stage">
+      <div class="watch-photo" id="portrait" style="--portrait-ratio: .531">
+        <img src="assets/img/abyssal.webp" width="313" height="589" alt="Studio watch portrait">
       </div>
-      <p class="drag">Drag to rotate</p>
+      <div class="views" id="views" role="group" aria-label="Photo views">
+        <button type="button" class="on" data-v="photo" aria-pressed="true">Full watch</button>
+        <button type="button" data-v="dial" aria-pressed="false">Dial</button>
+        <button type="button" data-v="strap" aria-pressed="false">Strap</button>
+        <button type="button" data-v="lume" aria-pressed="false">Low light</button>
+      </div>
     </div>
 
     <div class="buy">
@@ -49,6 +46,7 @@
       </div>
       <div class="opt">
         <span class="lbl">Strap</span>
+        <small class="strap-note">Studio photo shows the original strap.</small>
         <div class="seg" id="strap">
           <button class="on" data-s="steel">Steel bracelet</button>
           <button data-s="leather">Black leather</button>
@@ -111,9 +109,6 @@
 
 <script src="assets.js"></script>
 <script src="models.js"></script>
-<script type="importmap">
-{"imports":{"three":"./vendor/three/build/three.module.min.js","three/addons/":"./vendor/three/examples/jsm/"}}
-</script>
 <script type="module" src="shop.js"></script>
 </body>
 </html>

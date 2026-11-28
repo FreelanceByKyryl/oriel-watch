@@ -55,4 +55,4 @@ The locally served watch photographs come from the [Bedimcode watch gallery, rev
 | Nocturne | new1.png |
 | Sylva | new2.png |
 
-Detail images are crops of the same photographs. Product photos are bundled as JPEG and transparent WebP. Photo mode opens first in the shop. Selecting a dial, strap, or 3D view switches to the interactive model.
+Detail images are crops of the same photographs. Product photos are bundled as JPEG and transparent WebP. The home and shop animate the original photos. The shop offers full watch, dial, strap and low light views. Dial tint is a preview, and the studio photo retains its original strap. The selected watch and dial carry over to the home page.
