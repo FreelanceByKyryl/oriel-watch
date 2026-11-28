@@ -16,7 +16,7 @@
 <main>
   <div class="col-head">
     <p class="eyebrow">The collection</p>
-    <h1>Choose your<br><em>time.</em></h1>
+    <h1>The watch<br><em>collection.</em></h1>
     <p class="lead">Four watches, one maison. Pick one to see it in 3D and make it yours.</p>
   </div>
   <div class="cards" id="cards"></div>
@@ -39,15 +39,15 @@
     const path='assets/img/'+stem;
     if(!assets.has(path+'.jpg'))return;
     const img=document.createElement('img');
-    img.width=1200;
-    img.height=1500;
+    img.width=640;
+    img.height=768;
     img.loading='lazy';
     img.decoding='async';
     img.alt=alt;
     if(secondary)img.className='alternate';
-    const sizes=[600,1200].filter(w=>assets.has(path+'-'+w+'.jpg'));
+    const sizes=[320,640].filter(w=>assets.has(path+'-'+w+'.jpg'));
     img.srcset=[...sizes.map(w=>path+'-'+w+'.jpg '+w+'w'),
-      ...(!sizes.includes(1200)?[path+'.jpg 1200w']:[])].join(', ');
+      ...(!sizes.includes(640)?[path+'.jpg 640w']:[])].join(', ');
     img.sizes=stem==='movement'?'90vw':'(max-width: 640px) 90vw, 44vw';
     img.addEventListener('load',()=>img.classList.add('loaded'),{once:true});
     img.addEventListener('error',()=>img.remove(),{once:true});

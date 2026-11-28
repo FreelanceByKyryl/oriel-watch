@@ -17,7 +17,7 @@ Open `http://127.0.0.1:8765/` in a browser with WebGL. The collection and shop a
 Add each deployed path to the set in `assets.js`. The inventory lets the static site distinguish omitted optional assets from files it should request. Include only the files you deployed.
 
 - `assets/models/{abyssal,aurelia,nocturne,sylva}.glb` supplies the four product meshes. The paths are defined in `models.js`. Missing, invalid, or incompatible models use the built-in watch.
-- `assets/img/{abyssal,aurelia,nocturne,sylva}.jpg` supplies the primary collection photos. Add `-detail.jpg` for each alternate angle and `assets/img/movement.jpg` for the macro strip. Optional `-600.jpg` and `-1200.jpg` copies of each image populate the responsive source set. Dark panels stand in for missing images.
+- `assets/img/{abyssal,aurelia,nocturne,sylva}.jpg` supplies the primary collection photos. Add `-detail.jpg` for each alternate angle and `assets/img/movement.jpg` for the macro strip. Optional `-320.jpg` and `-640.jpg` copies of each image populate the responsive source set. Dark panels stand in for missing images.
 - `assets/hdr/studio.hdr` is the included lighting environment. To replace it, use a Radiance equirectangular HDRI. The site builds a filtered environment map and uses the built-in studio lights while the HDRI loads.
 
 ### GLB export
@@ -41,4 +41,18 @@ Edit `NODE_NAMES` at the top of `watch.js` for different exporter names. Matchin
 - [Three.js 0.160.1](https://www.npmjs.com/package/three/v/0.160.1) and its addons are MIT licensed. See `vendor/three/LICENSE`.
 - [Draco](https://github.com/google/draco) and [Basis Universal](https://github.com/BinomialLLC/basis_universal) are Apache 2.0 licensed. Their license files are beside the decoders.
 - [Bodoni Moda](https://fontsource.org/fonts/bodoni-moda) and [Manrope](https://fontsource.org/fonts/manrope) are distributed by Fontsource under the SIL Open Font License. See `vendor/fonts/` for the notices.
-- The ORIEL favicon and procedural geometry and textures are project artwork. No third party product photos or watch models are bundled. Record the creator, source, and license here when adding product assets.
+- The ORIEL favicon and procedural geometry and textures are project artwork. The 3D watches are interactive ORIEL designs. The studio and collection photographs are editorial references, so their dials and straps can differ from the configurator.
+
+### Studio photography
+
+The locally served watch photographs come from the [Bedimcode watch gallery, revision 1fd7cf6](https://github.com/bedimcode/responsive-watches-website/tree/1fd7cf6e6489db6aba7398a6606a12a8b9a9d2f5/assets/img). The source repository does not identify the photographer or specify a photo license. Confirm image rights before commercial reuse.
+
+| Local image family | Original source |
+| --- | --- |
+| Studio portrait and movement detail | home.png |
+| Abyssal | featured1.png |
+| Aurelia | new3.png |
+| Nocturne | new1.png |
+| Sylva | new2.png |
+
+Detail images are crops of the same photographs. Product photos are bundled as JPEG and transparent WebP. Photo mode opens first in the shop. Selecting a dial, strap, or 3D view switches to the interactive model.

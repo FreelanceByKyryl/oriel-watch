@@ -226,7 +226,7 @@ function buildProcedural(opts){
   const brush=brushedTex(),knurlC=knurlTex(),knurlB=knurlTex(),gen=genevaTex();
   knurlB.repeat.set(4,1);
 
-  const steel=reg(new T.MeshStandardMaterial({color:0xd9dde2,metalness:1,roughness:.33,roughnessMap:brush,bumpMap:brush,bumpScale:.5,side:DS}));
+  const steel=reg(new T.MeshStandardMaterial({color:0xd9dde2,metalness:1,roughness:.33,roughnessMap:brush,bumpMap:brush,bumpScale:.025,side:DS}));
   const polish=reg(new T.MeshStandardMaterial({color:0xf3f5f8,metalness:1,roughness:.06,side:DS}));
   const fpolish=reg(new T.MeshStandardMaterial({color:0xf3f5f8,metalness:1,roughness:.08,transparent:true,side:DS}));
   const gold=reg(new T.MeshStandardMaterial({color:0xdcae52,metalness:1,roughness:.22,side:DS}));
@@ -235,7 +235,7 @@ function buildProcedural(opts){
   const ruby=reg(new T.MeshPhysicalMaterial({color:0xd0102e,metalness:0,roughness:.1,clearcoat:1,clearcoatRoughness:.05}));
   const dark=reg(new T.MeshStandardMaterial({color:0x07080a,metalness:.4,roughness:.45}));
   const lume=new T.MeshStandardMaterial({color:0xdcefe2,emissive:0x35ff95,emissiveIntensity:.05,roughness:.6,transparent:true});
-  const glass=reg(new T.MeshPhysicalMaterial({color:0xffffff,metalness:0,roughness:.05,ior:1.77,transparent:true,opacity:.16,clearcoat:1,clearcoatRoughness:0,side:DS,depthWrite:false}));
+  const glass=reg(new T.MeshPhysicalMaterial({color:0xffffff,metalness:0,roughness:.05,ior:1.77,transparent:true,opacity:.035,clearcoat:1,clearcoatRoughness:0,side:DS,depthWrite:false}));
   const bsteel=reg(steel.clone());bsteel.transparent=true;
   const bpolish=reg(polish.clone());bpolish.transparent=true;
   const leather=reg(new T.MeshStandardMaterial({color:0x1c140e,roughness:.72,metalness:0,normalMap:leatherNormal(),normalScale:new T.Vector2(.3,.3),transparent:true}));
@@ -764,7 +764,7 @@ function createPipeline(renderer,scene,camera){
         composer=null;
         bloom?.dispose();
         bloom=null;
-        ratio=1;
+        ratio=Math.min(devicePixelRatio||1,mobile?1.35:1.5);
         renderer.setPixelRatio(ratio);
         renderer.setSize(width,height,false);
         frames++;

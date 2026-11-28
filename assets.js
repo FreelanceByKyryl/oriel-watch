@@ -1,6 +1,16 @@
-/* List only files that are deployed. Missing optional assets use built-in fallbacks. */
 window.ORIEL_ASSETS = new Set([
-  // 'assets/models/abyssal.glb',
   'assets/hdr/studio.hdr',
-  // 'assets/img/abyssal.jpg',
+  'assets/img/abyssal-320.jpg',
+  'assets/img/abyssal-detail.jpg',
+  'assets/img/abyssal.jpg',
+  'assets/img/aurelia-320.jpg',
+  'assets/img/aurelia-detail.jpg',
+  'assets/img/aurelia.jpg',
+  'assets/img/movement.jpg',
+  'assets/img/nocturne-320.jpg',
+  'assets/img/nocturne-detail.jpg',
+  'assets/img/nocturne.jpg',
+  'assets/img/sylva-320.jpg',
+  'assets/img/sylva-detail.jpg',
+  'assets/img/sylva.jpg',
 ]);

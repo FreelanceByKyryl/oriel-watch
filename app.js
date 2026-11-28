@@ -131,6 +131,9 @@ function frame(now){
   const target=clamp(scrollY/maxScroll()),before=prog;
   prog+=(target-prog)*(RM?1:1-Math.exp(-dt*5));
   if(Math.abs(target-prog)<2e-5)prog=target;
+  const cover=1-sm(.035,.115,prog);
+  document.body.style.setProperty('--cover',cover);
+  document.body.classList.toggle('in-studio',cover>.5);
   drive+=(prog-before)*420;
 const t=now/1000,s=sample(prog);kl.position.x=-3+Math.sin(t*.6)*4;
   const intro=RM?1:1-Math.pow(1-clamp((now-t0)/2600),3);
@@ -147,7 +150,7 @@ const t=now/1000,s=sample(prog);kl.position.x=-3+Math.sin(t*.6)*4;
   cam.position.set(0,0,D);cam.lookAt(0,0,0);
 
   watch.update({t:t,ang:t*.55+drive,E:s.E,front:s.front,lume:s.lume,dark:s.dark,brace:1-sm(0,.5,s.E)});
-  pipeline.render(dt,s.lume);
+  if(cover<1)pipeline.render(dt,s.lume);
 
   /* labels */
   const lo=sm(.30,.345,prog)*(1-sm(.43,.46,prog));

@@ -22,11 +22,13 @@
 
 <main>
   <section class="sh-hero">
-    <div class="sh-stage" id="stage">
+    <div class="sh-stage photograph" id="stage">
       <canvas id="gl"></canvas>
+      <img class="shop-portrait" id="portrait" src="assets/img/abyssal.webp" alt="Studio watch portrait">
       <progress id="model-progress" aria-label="Loading 3D model" max="1" hidden></progress>
       <div class="views" id="views">
-        <button class="on" data-v="front">Front</button>
+        <button class="on" data-v="photo">Photo</button>
+        <button data-v="front">Front</button>
         <button data-v="side">Side</button>
         <button data-v="back">Back</button>
         <button data-v="parts">Anatomy</button>
@@ -64,12 +66,19 @@
     </div>
   </section>
 
-  <section class="sh-feats" id="details">
-    <div><span>01</span><h3>Sapphire everywhere</h3><p>A domed front crystal and a flat caseback crystal, both with anti-reflective coating.</p></div>
-    <div><span>02</span><h3>Ceramic bezel</h3><p>A scratch-proof insert with a 120-click movement and a lume pip at twelve.</p></div>
-    <div><span>03</span><h3>Calibre ORI-01</h3><p>An automatic movement with 31 jewels, Côtes de Genève and a 22-carat gold rotor.</p></div>
+  <section class="atelier" id="details">
+    <div class="atelier-title"><p class="eyebrow">Watch anatomy</p><h2>Inside the movement.</h2>
+    <img src="assets/img/movement.jpg" loading="lazy" alt="Detail of exposed gears beneath an open-work dial"></div>
+    <div class="part-list">
+      <details open><summary>Crystal</summary><p>The domed sapphire covers the hands. Its anti-reflective coating keeps the minute track legible as the light changes.</p></details>
+      <details><summary>Bezel</summary><p>A ceramic timing ring turns in defined clicks. Align its luminous pip with the minute hand to read elapsed time.</p></details>
+      <details><summary>Hands and dial</summary><p>The hour and minute hands sweep above raised indices. Luminous inserts keep their silhouettes readable in low light.</p></details>
+      <details><summary>Case and crown</summary><p>The case holds the movement in place. The crown couples to the winding stem so the wearer can wind the mainspring and set the time.</p></details>
+      <details><summary>Strap and bracelet</summary><p>Articulated metal links follow the curve of the wrist. The leather option uses stitched edges and a flexible lining. Both attach between the lugs.</p></details>
+      <details><summary>Gear train and escapement</summary><p>The mainspring unwinds through a train of wheels. The escapement releases one tooth at a time, regulated by the oscillating balance.</p></details>
+      <details><summary>Rotor and caseback</summary><p>Wrist motion swings the weighted rotor to wind the mainspring. The rear sapphire window gives a view of the rotor and bridges.</p></details>
+    </div>
   </section>
-
   <section class="sh-spec" id="specs">
     <h2>Specifications</h2>
     <ul class="spec">

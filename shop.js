@@ -70,16 +70,19 @@ $('#models').addEventListener('click',e=>{
 });
 $('#sw').addEventListener('click',e=>{
   const b=e.target.closest('[data-c]');if(!b)return;
+  if(watch&&view==='photo')showView('front');
   state.theme=b.dataset.c;if(watch)watch.setTheme(state.theme);refresh();
 });
 $('#strap').addEventListener('click',e=>{
   const b=e.target.closest('[data-s]');if(!b)return;
+  if(watch&&view==='photo')showView('front');
   state.strap=b.dataset.s;if(watch)watch.setStrap(state.strap);refresh();
 });
 let watch=null,selectWatch;
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cur={yaw:0,pitch:0,E:0,D:5.4,dark:0,lume:0};
 refresh();
+$('#portrait').src='assets/img/'+state.m.id+'.webp';
 
 /* 3D viewer */
 if(!Watch){
@@ -117,11 +120,18 @@ const VIEWS={
   parts:{yaw:-62,pitch:12,E:1,D:11.7,dark:0,lume:0},
   lume:{yaw:0,pitch:0,E:0,D:5.4,dark:1,lume:1}
 };
-let view='front';
+let view='photo';
+function showView(name){
+  view=name;
+  stage.classList.toggle('photograph',name==='photo');
+  if(name!=='photo')Object.assign(tgt,VIEWS[name]);
+  $$('#views button').forEach(button=>button.classList.toggle('on',button.dataset.v===name));
+}
+stage.classList.add('photograph');
 const tgt=Object.assign({},VIEWS.front);
 $('#views').addEventListener('click',e=>{
   const b=e.target.closest('[data-v]');if(!b)return;
-  view=b.dataset.v;Object.assign(tgt,VIEWS[view]);
+  showView(b.dataset.v);
   $$('#views button').forEach(x=>x.classList.toggle('on',x===b));
 });
 
@@ -142,7 +152,7 @@ if(window.IntersectionObserver)new IntersectionObserver(([entry])=>{
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(.05,(now-last)/1000);last=now;
-  if(document.hidden||!onScreen)return;
+  if(document.hidden||!onScreen||view==='photo')return;
   const t=now/1000,k=RM?1:1-Math.exp(-dt*5);
   kl.position.x=-3+Math.sin(t*.6)*4;
   intro=RM?1:Math.min(1,intro+dt/2.2);
@@ -163,6 +173,9 @@ const watches=new Map(),progress=$('#model-progress');
 let selection=0;
 selectWatch=async spin=>{
   const model=state.m,request=++selection;
+  $('#portrait').src='assets/img/'+model.id+'.webp';
+  $('#portrait').alt=model.n+' studio reference';
+  if(spin)showView('photo');
   if(!watches.has(model.id)){
     progress.hidden=false;
     progress.value=0;
