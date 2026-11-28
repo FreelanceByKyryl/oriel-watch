@@ -70,12 +70,14 @@ $('#models').addEventListener('click',e=>{
 });
 $('#sw').addEventListener('click',e=>{
   const b=e.target.closest('[data-c]');if(!b)return;
-  if(watch&&view==='photo')showView('front');
+
+  const hue={blue:'180deg',black:'0deg',green:'80deg',champagne:'0deg'};
+  $('#portrait').style.filter='hue-rotate('+hue[b.dataset.c]+') saturate('+(b.dataset.c==='black'?.2:1)+')';
   state.theme=b.dataset.c;if(watch)watch.setTheme(state.theme);refresh();
 });
 $('#strap').addEventListener('click',e=>{
   const b=e.target.closest('[data-s]');if(!b)return;
-  if(watch&&view==='photo')showView('front');
+
   state.strap=b.dataset.s;if(watch)watch.setStrap(state.strap);refresh();
 });
 let watch=null,selectWatch;
@@ -132,6 +134,9 @@ const tgt=Object.assign({},VIEWS.front);
 $('#views').addEventListener('click',e=>{
   const b=e.target.closest('[data-v]');if(!b)return;
   showView(b.dataset.v);
+  const pose={photo:'none',front:'rotate(-4deg)',side:'perspective(1200px) rotateY(25deg)',back:'rotate(8deg)',parts:'translateY(-12px) scale(.92)',lume:'rotate(-4deg)'};
+  $('#portrait').style.transform=pose[b.dataset.v];
+
   $$('#views button').forEach(x=>x.classList.toggle('on',x===b));
 });
 

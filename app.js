@@ -133,6 +133,13 @@ function frame(now){
   if(Math.abs(target-prog)<2e-5)prog=target;
   const cover=1-sm(.035,.115,prog);
   document.body.style.setProperty('--cover',1);
+  const portrait=document.querySelector('.studio-cover img');
+  const motion=RM?0:prog;
+  portrait.style.translate=(Math.sin(motion*Math.PI*2)*-6)+'vw '+(Math.sin(motion*Math.PI*3)*-3)+'vh';
+  portrait.style.rotate=(-8+Math.sin(motion*Math.PI*2)*14)+'deg';
+  portrait.style.scale=String(1+Math.sin(motion*Math.PI)*.12);
+  portrait.style.filter='drop-shadow(8px 16px 12px #38312728) hue-rotate('+(motion>.69&&motion<.82?25:0)+'deg)';
+
   document.body.classList.toggle('in-studio',cover>.5);
   drive+=(prog-before)*420;
 const t=now/1000,s=sample(prog);kl.position.x=-3+Math.sin(t*.6)*4;

@@ -323,3 +323,11 @@ em{font-style:italic;color:var(--gold)}
 @media(max-width:900px){.home .studio-cover img{height:min(43svh,420px);max-width:70vw;left:55%;top:40%}}
 
 .shop-page #gl{visibility:hidden!important}.shop-page .shop-portrait{display:block;position:absolute;inset:12% 10% 16%;width:80%;height:72%;object-fit:contain;z-index:2}.shop-page .drag{visibility:hidden}
+
+/* Keep all view labels legible on the light studio page. */
+.shop-page .views button{color:#f8f5eb;opacity:1}
+.shop-page .views button.on{color:#241b0c}
+.shop-page .shop-portrait{transition:transform 1s cubic-bezier(.2,.7,.2,1),filter .7s ease}
+.home .studio-cover img{transition:filter .7s ease;will-change:translate,rotate,scale}
+.shop-page .lbl,.shop-page .lbl b{color:#625644}
+@media(prefers-reduced-motion:reduce){.shop-page .shop-portrait{transition:none}}
