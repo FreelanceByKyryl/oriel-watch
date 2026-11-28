@@ -344,8 +344,6 @@ em{font-style:italic;color:var(--gold)}
  transform:translate(-50%,-50%) translateY(var(--photo-y,0%)) scale(var(--photo-zoom,1));
  transition:transform .8s cubic-bezier(.2,.7,.2,1),filter .55s ease;
 }
-.sh-stage[data-view="dial"]{--photo-zoom:1.4}
-.sh-stage[data-view="strap"]{--photo-zoom:1.32;--photo-y:-33%}
 .sh-stage[data-view="lume"]{--photo-light:.48}
 .shop-page .views button{min-height:42px}
 .shop-page .views button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
@@ -355,3 +353,41 @@ em{font-style:italic;color:var(--gold)}
  .shop-page .watch-photo{--portrait-height:40svh}
 }
 @media(prefers-reduced-motion:reduce){.watch-photo::after,.shop-page .watch-photo{transition:none}}
+
+/* Layer the original photo for the scroll anatomy chapter. */
+.watch-photo{--separate:0;--inside:0}
+.watch-photo > img,.watch-photo::after{opacity:calc(1 - max(var(--separate),var(--inside)))}
+.watch-photo::after,.photo-dial::after{
+ background:var(--dial-color,transparent);mix-blend-mode:color;
+}
+.watch-photo::after{opacity:calc(.82 * (1 - max(var(--separate),var(--inside))))}
+.photo-piece{
+ position:absolute;inset:0;pointer-events:none;
+ background:var(--photo-source) center / 100% 100% no-repeat;
+ opacity:var(--separate);
+}
+.photo-upper{clip-path:inset(0 0 calc(100% - var(--cut-top)) 0);transform:translateY(calc(-14% * var(--separate)))}
+.photo-lower{clip-path:inset(var(--cut-bottom) 0 0 0);transform:translateY(calc(14% * var(--separate)))}
+.photo-case{
+ clip-path:inset(var(--cut-top) 0 calc(100% - var(--cut-bottom)) 0);
+ mask-image:radial-gradient(ellipse var(--dial-rx) var(--dial-ry) at var(--dial-x) var(--dial-y),transparent 99%,black 100%);
+ transform:translateX(calc(-25% * var(--separate)));
+}
+.photo-dial{
+ clip-path:var(--dial-shape);
+ transform:translate(calc(24% * var(--separate)),calc(-8% * var(--separate)));
+}
+.photo-dial::after{content:"";position:absolute;inset:0;opacity:.82}
+.photo-movement{
+ background:url("assets/img/movement.jpg") center / cover;
+ inset:calc(var(--dial-y) - var(--dial-ry)) calc(100% - var(--dial-x) - var(--dial-rx)) calc(100% - var(--dial-y) - var(--dial-ry)) calc(var(--dial-x) - var(--dial-rx));
+ border-radius:50%;
+ opacity:max(var(--separate),var(--inside));
+ transform:translateX(calc(-10% * var(--separate))) scale(calc(1 + .22 * var(--inside)));
+}
+.sh-stage[data-view="side"] .watch-photo{transform:translate(-50%,-50%) perspective(1000px) rotateY(-34deg) rotate(-8deg)}
+.sh-stage[data-view="back"]{--inside:1}
+.sh-stage[data-view="parts"]{--separate:1;--photo-zoom:.82}
+.shop-page .photo-piece,.shop-page .watch-photo > img{transition:transform .65s ease,opacity .45s ease}
+.view-note{position:absolute;bottom:calc(5vh + 62px);width:100%;text-align:center;color:#625e56;font-size:.75rem}
+@media(prefers-reduced-motion:reduce){.shop-page .photo-piece,.shop-page .watch-photo > img{transition:none}}

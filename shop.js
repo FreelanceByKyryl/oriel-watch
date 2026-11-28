@@ -1,4 +1,4 @@
-import { readPortrait, savePortrait, updatePortrait } from './portrait.js';
+import { addPhotoLayers, readPortrait, savePortrait, updatePortrait } from './portrait.js';
 /* ORIEL — shop: multi-model 3D configurator + bag */
 (function(){
 'use strict';
@@ -12,6 +12,7 @@ const state={m:MD[Math.max(0,MD.findIndex(m=>m.id===qid))],theme:null,strap:'ste
 const saved=readPortrait();
 let dialTint=saved.model===state.m.id?saved.theme:null;
 state.theme=dialTint??state.m.theme;
+state.strap=saved.model===state.m.id&&saved.strap==='steel'?'steel':'leather';
 const price=(m,t,s)=>m.p+COL[t].p+STRAP[s].d;
 
 /* bag */
@@ -52,8 +53,10 @@ renderCart();
 
 /* options UI */
 const portrait = $('#portrait');
+addPhotoLayers(portrait);
 function showView(name) {
   stage.dataset.view = name;
+  $('#view-note').textContent = ({side:'Angled photo preview',back:'Movement reference photo',parts:'Photographic breakdown'})[name] ?? '';
   $$('#views button').forEach(button => {
     const selected = button.dataset.v === name;
     button.classList.toggle('on', selected);
@@ -61,9 +64,9 @@ function showView(name) {
   });
 }
 function updateWatchPhoto() {
-  updatePortrait(portrait, state.m.id, dialTint);
+  updatePortrait(portrait, state.m.id, dialTint, state.strap);
   portrait.querySelector('img').alt=state.m.n+' studio reference';
-  savePortrait(state.m.id,dialTint);
+  savePortrait(state.m.id,dialTint,state.strap);
 }
 
 
@@ -86,7 +89,7 @@ $('#models').addEventListener('click',e=>{
   try{history.replaceState(null,'','?w='+state.m.id)}catch(err){}
   refresh();
   updateWatchPhoto();
-  showView('photo');
+  showView('front');
 });
 $('#sw').addEventListener('click',e=>{
   const b=e.target.closest('[data-c]');if(!b)return;
@@ -100,6 +103,7 @@ $('#strap').addEventListener('click',e=>{
   const b=e.target.closest('[data-s]');if(!b)return;
 
   state.strap=b.dataset.s;
+  updateWatchPhoto();
   refresh();
 });
 $('#views').addEventListener('click',event=>{
@@ -108,5 +112,5 @@ $('#views').addEventListener('click',event=>{
 });
 refresh();
 updateWatchPhoto();
-showView('photo');
+showView('front');
 })();

@@ -1,4 +1,4 @@
-import { readPortrait, updatePortrait } from './portrait.js';
+import { addPhotoLayers, readPortrait, updatePortrait } from './portrait.js';
 /* ORIEL — home page: custom inertial scroll and studio photography */
 (function(){
 'use strict';
@@ -11,17 +11,18 @@ const root=document.documentElement;
 const loader=$('#loader');
 
 const photo = $('.studio-cover .watch-photo');
+addPhotoLayers(photo);
 function restorePortrait() {
-  const {model, theme} = readPortrait();
-  updatePortrait(photo, model, theme);
+  const {model, theme, strap} = readPortrait();
+  updatePortrait(photo, model, theme, strap);
 }
 restorePortrait();
 addEventListener('pageshow', restorePortrait);
 
 // Keep the scroll chapters, with camera moves framed around the original photograph.
 const poses = [
-  [0, 0, 0, -8, 1], [.17, 0, -1, 7, 1.06], [.34, 3, 0, -12, .94],
-  [.48, 0, 1, -4, 1.05], [.58, 0, 3, 1, 1.22], [.66, 0, 4, 4, 1.24],
+  [0, 0, 0, -8, 1], [.17, 0, -1, 7, 1.06], [.34, 3, 0, -18, .77],
+  [.48, 0, 1, -4, 1.05], [.58, 0, 3, 1, 1.5], [.66, 0, 4, 4, 1.65],
   [.74, 0, 0, 0, 1.03], [.86, -3, -1, -12, 1.01], [.94, 1, -1, 4, 1.02],
   [1, 0, -4, 0, .88]
 ];
@@ -34,6 +35,11 @@ function movePortrait(progress) {
   const x = RM ? 0 : mix(1);
   const y = RM ? 0 : mix(2);
   photo.style.transform = `translate(-50%,-50%) translate(${x}vw,${y}vh) rotate(${RM ? 0 : mix(3)}deg) scale(${RM ? 1 : mix(4)})`;
+  const split = sm(.25,.34,progress) * (1-sm(.43,.51,progress));
+  const dive = sm(.47,.58,progress) * (1-sm(.65,.71,progress));
+  const reverse = sm(.80,.85,progress) * (1-sm(.88,.93,progress));
+  photo.style.setProperty('--separate', split);
+  photo.style.setProperty('--inside', Math.max(dive,reverse));
   const lowLight = sm(.68,.74,progress) * (1-sm(.79,.83,progress));
   photo.style.setProperty('--photo-light', 1 - .34 * lowLight);
 }

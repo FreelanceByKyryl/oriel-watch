@@ -55,4 +55,4 @@ The locally served watch photographs come from the [Bedimcode watch gallery, rev
 | Nocturne | new1.png |
 | Sylva | new2.png |
 
-Detail images are crops of the same photographs. Product photos are bundled as JPEG and transparent WebP. The home and shop animate the original photos. The shop offers full watch, dial, strap and low light views. Dial tint is a preview, and the studio photo retains its original strap. The selected watch and dial carry over to the home page.
+Detail images are crops of the same photographs. Product photos are bundled as JPEG and transparent WebP. The home and shop animate the original photos. The shop has Front, Side, Back, Anatomy and Lume modes. Side is an angled photo preview. Back shows a movement reference because the studio shots do not include rear views. Anatomy separates crops of the original photo. The steel mesh option composites a swatch of [watches-2.png](https://github.com/bedimcode/responsive-watches-website-2/blob/3eb2285a05801940a3a76cb3652088aadc85cd7a/assets/img/watches-2.png) onto the original strap silhouette. Selected watch, dial and strap carry over to the home page.
