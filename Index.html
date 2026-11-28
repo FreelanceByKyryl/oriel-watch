@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" class="lock">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORIEL — Calibre 01 · Maison d'horlogerie</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@400;500;600&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="home">
+
+<div id="loader">
+  <div class="ld-logo">ORIEL</div>
+  <div class="ld-num"><span id="ldn">0</span>%</div>
+  <div class="ld-line"><i id="ldl"></i></div>
+</div>
+
+<div id="bgword">ORIEL</div>
+<canvas id="gl"></canvas>
+<div id="labs"></div>
+<div class="cursor" id="cur"></div>
+
+<header class="nav">
+  <a class="logo" href="#" data-go="0">ORIEL</a>
+  <nav class="tabs">
+    <a href="#" data-go="0.17">Design</a>
+    <a href="#" data-go="0.34">Movement</a>
+    <a href="#" data-go="0.74">Lume</a>
+    <a href="#" data-go="0.86">Finishes</a>
+    <a href="#" data-go="0.94">Specs</a>
+  </nav>
+<a class="pill" href="collection.html">Collection</a>
+</header>
+
+<!-- scroll length -->
+<div id="scroller"></div>
+
+<!-- PANELS -->
+<section class="panel hero" data-a="-0.05" data-b="0.09">
+  <div class="in">
+    <p class="eyebrow">Maison ORIEL · Calibre 01</p>
+    <h1>Dive into<br><em>time.</em></h1>
+    <p class="lead">Scroll — and fall through the crystal, past the dial, straight into the movement.</p>
+  </div>
+</section>
+
+<section class="panel" data-a="0.12" data-b="0.25">
+  <div class="in">
+    <p class="eyebrow">01 — Design</p>
+    <h2>Forged from<br>one block of steel.</h2>
+    <p>A 42&nbsp;mm case in 904L steel, brushed on the flanks and polished on the bevels. A ceramic bezel, a screw-down crown and a domed sapphire crystal.</p>
+    <ul class="mini"><li><b>Case</b>42 mm · 904L steel</li><li><b>Water resistance</b>300 m</li></ul>
+  </div>
+</section>
+
+<section class="panel r" data-a="0.31" data-b="0.45">
+  <div class="in">
+    <p class="eyebrow">02 — The anatomy</p>
+    <h2>312 components.<br>1,184 hours.<br>One pair of hands.</h2>
+    <p>Seven layers, assembled by a single watchmaker. Keep scrolling and we go inside.</p>
+  </div>
+</section>
+
+<section class="panel" data-a="0.55" data-b="0.68">
+  <div class="in">
+    <p class="eyebrow">03 — Inside</p>
+    <h2>The heart<br>never stops.</h2>
+    <p>A gear train, an escapement and a balance wheel beating 28,800 times an hour. The rotor winds the spring with every movement of your wrist.</p>
+  </div>
+</section>
+
+<section class="panel" data-a="0.72" data-b="0.81">
+  <div class="in">
+    <p class="eyebrow">04 — Lume</p>
+    <h2>When the lights<br>go out, it keeps<br>the time.</h2>
+    <p>Super-LumiNova applied in nine layers by hand. Charged by daylight, it glows through the night.</p>
+  </div>
+</section>
+
+<section class="panel r" data-a="0.84" data-b="0.905">
+  <div class="in">
+    <p class="eyebrow">05 — Finishes</p>
+    <h2>Beautiful from<br>every side.</h2>
+    <p>Côtes de Genève, bevelled bridges, blued screws and a rotor in 22-carat gold, all visible through the sapphire caseback.</p>
+  </div>
+</section>
+
+<section class="panel" data-a="0.915" data-b="0.975">
+  <div class="in">
+    <p class="eyebrow">06 — Specifications</p>
+    <h2>Calibre 01.</h2>
+    <ul class="spec">
+      <li><b>Case</b>42 mm · 904L steel · 13.2 mm</li>
+      <li><b>Crystal</b>Domed sapphire, anti-reflective</li>
+      <li><b>Movement</b>Automatic · 31 jewels</li>
+      <li><b>Frequency</b>28,800 vph · 72 h reserve</li>
+      <li><b>Water resistance</b>300 m / 1000 ft</li>
+    </ul>
+  </div>
+</section>
+
+<section class="panel c" data-a="0.975" data-b="1.05">
+  <div class="in">
+    <p class="eyebrow">Concept project · fictional maison</p>
+    <h2>Make time<br><em>yours.</em></h2>
+  <a class="btn solid" href="collection.html" data-cur>Choose your watch</a>
+  </div>
+</section>
+
+<!-- HUD -->
+<div class="hud">
+  <div class="pct"><span id="pct">0</span><small>%</small></div>
+  <div class="sec" id="secname">Dive</div>
+  <div class="hint" id="hint">Scroll to dive</div>
+</div>
+<nav class="rail" id="rail" aria-label="Sections"></nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="models.js"></script>
+<script src="watch.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

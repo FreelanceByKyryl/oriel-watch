@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORIEL — Shop · Abyssal 300</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@400;500;600&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="shop-page">
+
+<header class="nav solid">
+  <a class="logo" href="index.html">ORIEL</a>
+  <nav class="tabs">
+    <a href="index.html">Experience</a>
+    <a href="collection.html">Collection</a>
+    <a href="#details">Details</a>
+    <a href="#specs">Specs</a>
+  </nav>
+  <button class="pill" id="cartbtn">Bag <b id="cartn">0</b></button>
+</header>
+
+<main>
+  <section class="sh-hero">
+    <div class="sh-stage" id="stage">
+      <canvas id="gl"></canvas>
+      <div class="views" id="views">
+        <button class="on" data-v="front">Front</button>
+        <button data-v="side">Side</button>
+        <button data-v="back">Back</button>
+        <button data-v="parts">Anatomy</button>
+        <button data-v="lume">Lume</button>
+      </div>
+      <p class="drag">Drag to rotate</p>
+    </div>
+
+    <div class="buy">
+      <p class="eyebrow">Calibre 01 · Automatic</p>
+      <div class="seg models" id="models"></div>
+    <h1 id="mname">Abyssal 300</h1>
+     <p class="lead" id="mlead"></p>
+
+      <div class="opt">
+        <span class="lbl">Dial <b id="cname">Deep Blue</b></span>
+        <div class="sw" id="sw"></div>
+      </div>
+      <div class="opt">
+        <span class="lbl">Strap</span>
+        <div class="seg" id="strap">
+          <button class="on" data-s="steel">Steel bracelet</button>
+          <button data-s="leather">Black leather</button>
+        </div>
+      </div>
+
+      <div class="price"><b id="price">€8,900</b><small>Concept project · no payment is taken</small></div>
+      <button class="btn solid full" id="add">Add to bag</button>
+
+      <ul class="perks">
+        <li>Free insured shipping</li>
+        <li>5-year warranty</li>
+        <li>30-day returns</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sh-feats" id="details">
+    <div><span>01</span><h3>Sapphire everywhere</h3><p>A domed front crystal and a flat caseback crystal, both with anti-reflective coating.</p></div>
+    <div><span>02</span><h3>Ceramic bezel</h3><p>A scratch-proof insert with a 120-click movement and a lume pip at twelve.</p></div>
+    <div><span>03</span><h3>Calibre ORI-01</h3><p>An automatic movement with 31 jewels, Côtes de Genève and a 22-carat gold rotor.</p></div>
+  </section>
+
+  <section class="sh-spec" id="specs">
+    <h2>Specifications</h2>
+    <ul class="spec">
+      <li><b>Case</b>42 mm · 904L steel · 13.2 mm thick</li>
+      <li><b>Crystal</b>Domed sapphire, anti-reflective</li>
+      <li><b>Bezel</b>Ceramic, unidirectional, 120 clicks</li>
+      <li><b>Movement</b>Calibre ORI-01 · automatic · 31 jewels</li>
+      <li><b>Frequency</b>28,800 vph</li>
+      <li><b>Power reserve</b>72 hours</li>
+      <li><b>Water resistance</b>300 m / 1000 ft</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="foot">
+  <h2 class="giant">ORIEL</h2>
+  <p class="note">Concept project · fictional maison · no real products are sold</p>
+</footer>
+
+<div class="veil" id="veil"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="dr-h"><h3>Your bag</h3><button id="dclose">Close ✕</button></div>
+  <div class="dr-b" id="dbody"></div>
+  <div class="dr-f">
+    <div class="tot"><span>Subtotal</span><b id="dtot">€0</b></div>
+    <button class="btn solid full" id="checkout">Checkout</button>
+  </div>
+</aside>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="models.js"></script>
+<script src="watch.js"></script>
+<script src="shop.js"></script>
+</body>
+</html>

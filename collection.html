@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORIEL — Collection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@400;500;600&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="col">
+<header class="nav solid">
+  <a class="logo" href="index.html">ORIEL</a>
+  <nav class="tabs"><a href="index.html">Experience</a><a href="collection.html">Collection</a></nav>
+  <a class="pill" href="shop.html">Shop</a>
+</header>
+<main>
+  <div class="col-head">
+    <p class="eyebrow">The collection</p>
+    <h1>Choose your<br><em>time.</em></h1>
+    <p class="lead">Four watches, one maison. Pick one to see it in 3D and make it yours.</p>
+  </div>
+  <div class="cards" id="cards"></div>
+</main>
+<footer class="foot">
+  <h2 class="giant">ORIEL</h2>
+  <p class="note">Concept project · fictional maison · no real products are sold</p>
+</footer>
+<script src="models.js"></script>
+<script>
+(function(){
+  const M=window.ORIEL_MODELS,n=new Date(),s=n.getHours()*3600+n.getMinutes()*60+n.getSeconds();
+  document.getElementById('cards').innerHTML=M.map((m,i)=>
+    '<a class="card" href="shop.html?w='+m.id+'" style="--i:'+i+'">'+
+    '<div class="wd" style="--m1:'+m.m[0]+';--m2:'+m.m[1]+';--d1:'+m.dc[0]+';--d2:'+m.dc[1]+'"><div class="face">'+
+    '<i class="h1" style="animation-duration:43200s;animation-delay:-'+(s%43200)+'s"></i>'+
+    '<i class="h2" style="animation-duration:3600s;animation-delay:-'+(s%3600)+'s"></i>'+
+    '<i class="h3" style="animation-duration:60s;animation-delay:-'+(s%60)+'s"></i></div></div>'+
+    '<h3>'+m.n+'</h3><small>'+m.t+' · '+m.mat+'</small><b>€'+m.p.toLocaleString('en-US')+'</b><span class="go">View in 3D →</span></a>'
+  ).join('');
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});
+  document.querySelectorAll('.card').forEach(c=>io.observe(c));
+})();
+</script>
+</body>
+</html>
