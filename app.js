@@ -132,7 +132,7 @@ function frame(now){
   prog+=(target-prog)*(RM?1:1-Math.exp(-dt*5));
   if(Math.abs(target-prog)<2e-5)prog=target;
   const cover=1-sm(.035,.115,prog);
-  document.body.style.setProperty('--cover',cover);
+  document.body.style.setProperty('--cover',1);
   document.body.classList.toggle('in-studio',cover>.5);
   drive+=(prog-before)*420;
 const t=now/1000,s=sample(prog);kl.position.x=-3+Math.sin(t*.6)*4;

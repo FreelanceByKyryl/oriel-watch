@@ -302,3 +302,24 @@ em{font-style:italic;color:var(--gold)}
 @media(prefers-reduced-motion:reduce){
  .curtain{display:none}
 }
+/* Consistent photographic presentation across the scroll experience. */
+.home,.shop-page,.shop-page::before{background:#f5f3ee;color:#24231f}
+.home::before{background:#f5f3ee}
+.home .studio-cover{opacity:1;background:transparent;z-index:3}
+.home #gl,.home #bgword{visibility:hidden}
+.home .panel,.home .nav,.home .hud,.home .rail,.home #labs{z-index:10}
+.home .nav.solid,.shop-page .nav.solid{background:#f5f3eee8;color:#24231f}
+.home .panel p:not(.eyebrow),.home .lab small,.home .hint{color:#5f5b54}
+.home .rail i{background:#4b4740}
+.home .studio-cover img{height:min(68svh,740px);max-width:42vw;left:66%;transform:translate(-50%,-50%)}
+.col .photo img{object-fit:contain;padding:7%;transform:none!important}
+.col .card.interactive .photo{transform:none}
+.col .card.interactive .photo img.alternate.loaded{opacity:0}
+.col .macro .photo{aspect-ratio:3.2;max-height:420px}
+.col .macro img{object-fit:cover;padding:0}
+.shop-page .sh-feats,.shop-page .sh-spec,.shop-page .foot{background:#f5f3ee;color:#24231f}
+.shop-page .buy{background:#f5f3ee}
+.shop-page .lead,.shop-page .perks,.shop-page .price small{color:#625e56}
+@media(max-width:900px){.home .studio-cover img{height:min(43svh,420px);max-width:70vw;left:55%;top:40%}}
+
+.shop-page #gl{visibility:hidden!important}.shop-page .shop-portrait{display:block;position:absolute;inset:12% 10% 16%;width:80%;height:72%;object-fit:contain;z-index:2}.shop-page .drag{visibility:hidden}
