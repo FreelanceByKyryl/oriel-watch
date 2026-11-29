@@ -303,11 +303,28 @@ em{font-style:italic;color:var(--gold)}
 .home .nav.solid,.shop-page .nav.solid{background:#f5f3eee8;color:#24231f}
 .home .panel p:not(.eyebrow),.home .lab small,.home .hint{color:#5f5b54}
 .home .rail i{background:#4b4740}
-.col .photo img{object-fit:contain;padding:7%;transform:none!important}
-.col .card.interactive .photo{transform:none}
-.col .card.interactive .photo img.alternate.loaded{opacity:0}
-.col .macro .photo{aspect-ratio:3.2;max-height:420px}
-.col .macro img{object-fit:cover;padding:0}
+.col .photo img{object-fit:contain;padding:5%;transform:none}
+.col .card .photo{aspect-ratio:5/6;max-height:min(72svh,740px)}
+.col .card .photo img.alternate{
+  inset:auto 5% 5% auto;width:28%;height:auto;aspect-ratio:1;border-radius:50%;
+  border:2px solid #fffaf0;padding:0;object-fit:cover;box-shadow:0 4px 18px #31271720;
+}
+.col .card .photo img:not(.alternate){transform:none}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .col .card.interactive .photo{transform:perspective(1100px) rotateY(-1.6deg) rotateX(.6deg)}
+}
+.col .macro{
+  display:grid;grid-template-columns:minmax(240px,406px) minmax(180px,35ch);
+  align-items:center;justify-content:center;gap:clamp(28px,6vw,96px);
+  margin:clamp(44px,8vw,96px) 0;padding:clamp(22px,4vw,50px);
+  border-block:1px solid var(--line);
+}
+.col .macro .photo{width:100%;aspect-ratio:406/268;max-height:none}
+.col .macro .photo img{padding:0;object-fit:cover}
+.col .macro figcaption{display:grid;gap:10px;color:var(--mut);font:400 15px/1.55 var(--sans);letter-spacing:0;border:0}
+.col .macro figcaption span{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+.col .macro figcaption strong{font:400 clamp(26px,3.7vw,56px)/1.05 var(--serif);color:#282824}
+@media(max-width:640px){.col .macro{grid-template-columns:minmax(0,406px);gap:15px;padding:22px 0}}
 .shop-page .sh-feats,.shop-page .sh-spec,.shop-page .foot{background:#f5f3ee;color:#24231f}
 .shop-page .buy{background:#f5f3ee}
 .shop-page .lead,.shop-page .perks,.shop-page .price small{color:#625e56}
@@ -318,7 +335,7 @@ em{font-style:italic;color:var(--gold)}
 .shop-page .views button.on{color:#241b0c}
 .shop-page .lbl,.shop-page .lbl b{color:#625644}
 
-/* The dial overlay shares the photograph's exact frame at every zoom level. */
+/* The first frame is the actual product photograph. */
 .watch-photo{
  position:absolute;left:50%;top:47%;
  width:min(72%, calc(var(--portrait-height) * var(--portrait-ratio)));
@@ -327,11 +344,7 @@ em{font-style:italic;color:var(--gold)}
  filter:brightness(var(--photo-light,1)) drop-shadow(5px 10px 10px #38312728);
 }
 .watch-photo img{display:block;width:100%;height:100%;object-fit:contain}
-.watch-photo::after{
- content:"";position:absolute;inset:0;pointer-events:none;
- background:var(--dial-color,transparent);clip-path:var(--dial-shape,ellipse(0 0));
- mix-blend-mode:color;opacity:.72;transition:background-color .4s ease;
-}
+.portrait-finish{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .home .watch-photo{left:66%;top:50%;--portrait-height:min(62svh,710px);max-width:35vw}
 .home::after,.sh-stage::before{display:none}
 .home #bgword{visibility:hidden}
@@ -354,40 +367,7 @@ em{font-style:italic;color:var(--gold)}
 }
 @media(prefers-reduced-motion:reduce){.watch-photo::after,.shop-page .watch-photo{transition:none}}
 
-/* Layer the original photo for the scroll anatomy chapter. */
-.watch-photo{--separate:0;--inside:0}
-.watch-photo > img,.watch-photo::after{opacity:calc(1 - max(var(--separate),var(--inside)))}
-.watch-photo::after,.photo-dial::after{
- background:var(--dial-color,transparent);mix-blend-mode:color;
+@media(prefers-reduced-motion:no-preference){
+  @view-transition{navigation:auto}
+  ::view-transition-group(oriel-product){animation-duration:.55s;animation-timing-function:cubic-bezier(.22,.68,.22,1)}
 }
-.watch-photo::after{opacity:calc(.82 * (1 - max(var(--separate),var(--inside))))}
-.photo-piece{
- position:absolute;inset:0;pointer-events:none;
- background:var(--photo-source) center / 100% 100% no-repeat;
- opacity:var(--separate);
-}
-.photo-upper{clip-path:inset(0 0 calc(100% - var(--cut-top)) 0);transform:translateY(calc(-14% * var(--separate)))}
-.photo-lower{clip-path:inset(var(--cut-bottom) 0 0 0);transform:translateY(calc(14% * var(--separate)))}
-.photo-case{
- clip-path:inset(var(--cut-top) 0 calc(100% - var(--cut-bottom)) 0);
- mask-image:radial-gradient(ellipse var(--dial-rx) var(--dial-ry) at var(--dial-x) var(--dial-y),transparent 99%,black 100%);
- transform:translateX(calc(-25% * var(--separate)));
-}
-.photo-dial{
- clip-path:var(--dial-shape);
- transform:translate(calc(24% * var(--separate)),calc(-8% * var(--separate)));
-}
-.photo-dial::after{content:"";position:absolute;inset:0;opacity:.82}
-.photo-movement{
- background:url("assets/img/movement.jpg") center / cover;
- inset:calc(var(--dial-y) - var(--dial-ry)) calc(100% - var(--dial-x) - var(--dial-rx)) calc(100% - var(--dial-y) - var(--dial-ry)) calc(var(--dial-x) - var(--dial-rx));
- border-radius:50%;
- opacity:max(var(--separate),var(--inside));
- transform:translateX(calc(-10% * var(--separate))) scale(calc(1 + .22 * var(--inside)));
-}
-.sh-stage[data-view="side"] .watch-photo{transform:translate(-50%,-50%) perspective(1000px) rotateY(-34deg) rotate(-8deg)}
-.sh-stage[data-view="back"]{--inside:1}
-.sh-stage[data-view="parts"]{--separate:1;--photo-zoom:.82}
-.shop-page .photo-piece,.shop-page .watch-photo > img{transition:transform .65s ease,opacity .45s ease}
-.view-note{position:absolute;bottom:calc(5vh + 62px);width:100%;text-align:center;color:#625e56;font-size:.75rem}
-@media(prefers-reduced-motion:reduce){.shop-page .photo-piece,.shop-page .watch-photo > img{transition:none}}

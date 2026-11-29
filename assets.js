@@ -1,5 +1,9 @@
 window.ORIEL_ASSETS = new Set([
   'assets/hdr/studio.hdr',
+  'assets/models/abyssal.glb',
+  'assets/models/aurelia.glb',
+  'assets/models/nocturne.glb',
+  'assets/models/sylva.glb',
   'assets/img/abyssal-320.jpg',
   'assets/img/abyssal-detail.jpg',
   'assets/img/abyssal.jpg',

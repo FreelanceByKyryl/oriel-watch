@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ORIEL — Shop · Abyssal 300</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="shop-viewer.css">
 </head>
 <body class="shop-page">
 
@@ -22,11 +23,12 @@
 
 <main>
   <section class="sh-hero">
-    <div class="sh-stage" id="stage">
+    <div class="sh-stage" id="stage" data-render="photo">
+      <canvas id="shop-canvas" tabindex="0" role="img" aria-label="Watch in 3D. Drag or use the arrow keys to rotate."></canvas>
       <div class="watch-photo" id="portrait" style="--portrait-ratio: .531">
         <img src="assets/img/abyssal.webp" width="313" height="589" alt="Studio watch portrait">
       </div>
-      <div class="views" id="views" role="group" aria-label="Photo views">
+      <div class="views" id="views" role="group" aria-label="Watch views">
         <button type="button" class="on" data-v="front" aria-pressed="true">Front</button>
         <button type="button" data-v="side" aria-pressed="false">Side</button>
         <button type="button" data-v="back" aria-pressed="false">Back</button>
@@ -48,7 +50,6 @@
       </div>
       <div class="opt">
         <span class="lbl">Strap</span>
-        <small class="strap-note">Steel option shows a mesh bracelet preview.</small>
         <div class="seg" id="strap">
           <button class="on" data-s="steel">Steel bracelet</button>
           <button data-s="leather">Black leather</button>
@@ -71,7 +72,7 @@
     <img src="assets/img/movement.jpg" loading="lazy" alt="Detail of exposed gears beneath an open-work dial"></div>
     <div class="part-list">
       <details open><summary>Crystal</summary><p>The domed sapphire covers the hands. Its anti-reflective coating keeps the minute track legible as the light changes.</p></details>
-      <details><summary>Bezel</summary><p>A ceramic timing ring turns in defined clicks. Align its luminous pip with the minute hand to read elapsed time.</p></details>
+      <details><summary>Bezel</summary><p>The polished bezel frames the dial and secures the crystal. Its curved rim catches a narrow line of light as the case turns.</p></details>
       <details><summary>Hands and dial</summary><p>The hour and minute hands sweep above raised indices. Luminous inserts keep their silhouettes readable in low light.</p></details>
       <details><summary>Case and crown</summary><p>The case holds the movement in place. The crown couples to the winding stem so the wearer can wind the mainspring and set the time.</p></details>
       <details><summary>Strap and bracelet</summary><p>Articulated metal links follow the curve of the wrist. The leather option uses stitched edges and a flexible lining. Both attach between the lugs.</p></details>
@@ -82,13 +83,12 @@
   <section class="sh-spec" id="specs">
     <h2>Specifications</h2>
     <ul class="spec">
-      <li><b>Case</b>42 mm · 904L steel · 13.2 mm thick</li>
+      <li><b>Case</b><span id="spec-case">36 mm</span></li>
       <li><b>Crystal</b>Domed sapphire, anti-reflective</li>
-      <li><b>Bezel</b>Ceramic, unidirectional, 120 clicks</li>
+      <li><b>Bezel</b><span id="spec-bezel">Polished bezel</span></li>
       <li><b>Movement</b>Calibre ORI-01 · automatic · 31 jewels</li>
       <li><b>Frequency</b>28,800 vph</li>
       <li><b>Power reserve</b>72 hours</li>
-      <li><b>Water resistance</b>300 m / 1000 ft</li>
     </ul>
   </section>
 </main>
@@ -111,6 +111,9 @@
 
 <script src="assets.js"></script>
 <script src="models.js"></script>
+<script type="importmap">
+{"imports":{"three":"./vendor/three/build/three.module.min.js","three/addons/":"./vendor/three/examples/jsm/"}}
+</script>
 <script type="module" src="shop.js"></script>
 </body>
 </html>

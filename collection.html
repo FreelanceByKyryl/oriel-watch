@@ -22,7 +22,7 @@
   <div class="cards" id="cards"></div>
   <figure class="macro reveal">
     <div class="photo" id="macro-photo"></div>
-    <figcaption>Calibre ORI-01 <span>The movement in detail</span></figcaption>
+    <figcaption><span>Calibre ORI-01</span><strong>The open-work dial.</strong>Bridges frame the wheels beneath the hands.</figcaption>
   </figure>
   <div class="cards" id="more-cards"></div>
 </main>
@@ -39,16 +39,17 @@
     const path='assets/img/'+stem;
     if(!assets.has(path+'.jpg'))return;
     const img=document.createElement('img');
-    img.width=640;
-    img.height=768;
+    const macro=stem==='movement';
+    img.width=macro?406:secondary?({abyssal:313,aurelia:384,nocturne:367,sylva:353}[stem.split('-')[0]]):640;
+    img.height=macro?268:secondary?img.width:768;
     img.loading='lazy';
     img.decoding='async';
     img.alt=alt;
     if(secondary)img.className='alternate';
     const sizes=[320,640].filter(w=>assets.has(path+'-'+w+'.jpg'));
     img.srcset=[...sizes.map(w=>path+'-'+w+'.jpg '+w+'w'),
-      ...(!sizes.includes(640)?[path+'.jpg 640w']:[])].join(', ');
-    img.sizes=stem==='movement'?'90vw':'(max-width: 640px) 90vw, 44vw';
+      ...(!sizes.includes(640)?[path+'.jpg '+img.width+'w']:[])].join(', ');
+    img.sizes=macro?'(max-width: 480px) 85vw, 406px':secondary?'(max-width: 640px) 28vw, 180px':'(max-width: 640px) 90vw, 44vw';
     img.addEventListener('load',()=>img.classList.add('loaded'),{once:true});
     img.addEventListener('error',()=>img.remove(),{once:true});
     img.src=path+'.jpg';
@@ -72,9 +73,15 @@
       if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
       const image=frame.querySelector('img.loaded');
       if(!image)return;
+      if(!('onpageswap' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+      image.style.viewTransitionName='oriel-product';
+      card.dataset.sharedTransition='true';
       try{sessionStorage.setItem('oriel-transition',model.id)}catch{}
     });
     rows[Math.floor(i/2)].append(card);
+  });
+  addEventListener('pageshow',event=>{
+    if(event.persisted)document.querySelectorAll('.card img').forEach(img=>img.style.viewTransitionName='');
   });
   photo(document.getElementById('macro-photo'),'movement','Detail of the ORI-01 movement');
   const reveals=document.querySelectorAll('.reveal');

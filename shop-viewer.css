@@ -1,0 +1,39 @@
+/* The canvas occupies the same studio space as the original product portrait. */
+.shop-page #shop-canvas {
+  position: absolute;
+  z-index: 2;
+  inset: 5% 0 12%;
+  width: 100%;
+  height: 83%;
+  opacity: 0;
+  cursor: grab;
+  touch-action: pan-y;
+  transition: opacity .24s ease;
+}
+.shop-page #shop-canvas:active { cursor: grabbing; }
+.shop-page #shop-canvas:focus-visible { outline: 2px solid #816932; outline-offset: -4px; }
+.shop-page #portrait { pointer-events: none; transition: opacity .24s ease; }
+.shop-page #stage[data-render="mesh"] #portrait { opacity: 0; }
+.shop-page #stage[data-render="mesh"] #shop-canvas { opacity: 1; }
+.shop-page #stage { isolation: isolate; transition: background-color .65s ease; }
+.shop-page #stage[data-render="mesh"][data-view="lume"] { background-color: #151a1c; }
+.shop-page #stage[data-view="lume"] .view-note { color: #ddd8ca; }
+.shop-page .view-note {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: calc(5vh + 62px);
+  text-align: center;
+  font-size: .75rem;
+  color: #625e56;
+  pointer-events: none;
+  z-index: 3;
+}
+.shop-page .views button:disabled { opacity: .48; cursor: default; }
+.shop-page .sw .original { background: linear-gradient(135deg,#ece8dd 12%,#b39977 48%,#393a3d 52%,#9a9285 92%); }
+@media(prefers-reduced-motion: reduce) {
+  .shop-page #shop-canvas,.shop-page #portrait,.shop-page #stage { transition: none; }
+}
+
+.shop-page .views button {transition:background-color .15s; color:#f8f5eb}
+.shop-page .views button.on {color:#241b0c}

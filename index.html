@@ -1,22 +1,20 @@
 <!DOCTYPE html>
-<html lang="en" class="lock">
+<html lang="en" >
 <head>
 <meta charset="UTF-8">
 <link rel="icon" href="assets/oriel.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ORIEL — Calibre 01 · Maison d'horlogerie</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="home-inspector.css">
 </head>
 <body class="home in-studio">
 
-<div id="loader">
-  <div class="ld-logo">ORIEL</div>
-  <div class="ld-num"><span id="ldn">0</span>%</div>
-  <div class="ld-line"><i id="ldl"></i></div>
-</div>
-
-<div class="studio-cover" aria-hidden="true"><span>Calibre 01</span><div class="watch-photo" style="--portrait-ratio: .542"><img src="assets/img/sylva.webp" width="362" height="668" fetchpriority="high" alt=""></div></div>
-<div id="bgword">ORIEL</div>
+<div class="studio-cover" aria-hidden="true"><span>Calibre 01</span><div class="watch-photo" style="--portrait-ratio: .5894"><img src="assets/img/aurelia.webp" width="389" height="660" fetchpriority="high" alt=""></div></div>
+<progress id="model-progress" max="1" aria-label="Loading the 3D watch" hidden></progress>
+<canvas id="gl" aria-label="Interactive watch movement"></canvas>
+<div id="labs" role="group" aria-label="Inspect a watch component" hidden></div>
 <div class="cursor" id="cur"></div>
 
 <header class="nav">
@@ -46,17 +44,17 @@
 <section class="panel" data-a="0.12" data-b="0.25">
   <div class="in">
     <p class="eyebrow">01 — Design</p>
-    <h2>Forged from<br>one block of steel.</h2>
-    <p>A 42&nbsp;mm case in 904L steel, brushed on the flanks and polished on the bevels. A ceramic bezel, a screw-down crown and a domed sapphire crystal.</p>
-    <ul class="mini"><li><b>Case</b>42 mm · 904L steel</li><li><b>Water resistance</b>300 m</li></ul>
+    <h2>Cut to catch<br>the light.</h2>
+    <p>Light travels from the polished bezel to the brushed flanks. The crown sets the hands beneath a gently domed sapphire crystal.</p>
+    <ul class="mini"><li><b>Case</b><span data-case-spec></span></li><li><b>Crystal</b>Domed sapphire</li></ul>
   </div>
 </section>
 
-<section class="panel r" data-a="0.31" data-b="0.45">
+<section class="panel r anatomy-panel" data-a="0.31" data-b="0.45">
   <div class="in">
     <p class="eyebrow">02 — The anatomy</p>
     <h2>312 components.<br>1,184 hours.<br>One pair of hands.</h2>
-    <p>Scroll closer to see the dial, hands and finishing.</p>
+    <p>Select a component to turn it in your hands. Scroll on to enter the gear train.</p>
   </div>
 </section>
 
@@ -89,11 +87,10 @@
     <p class="eyebrow">06 — Specifications</p>
     <h2>Calibre 01.</h2>
     <ul class="spec">
-      <li><b>Case</b>42 mm · 904L steel · 13.2 mm</li>
+      <li><b>Case</b><span data-case-spec></span></li>
       <li><b>Crystal</b>Domed sapphire, anti-reflective</li>
       <li><b>Movement</b>Automatic · 31 jewels</li>
       <li><b>Frequency</b>28,800 vph · 72 h reserve</li>
-      <li><b>Water resistance</b>300 m / 1000 ft</li>
     </ul>
   </div>
 </section>
@@ -116,6 +113,9 @@
 
 <script src="assets.js"></script>
 <script src="models.js"></script>
+<script type="importmap">
+{"imports":{"three":"./vendor/three/build/three.module.min.js","three/addons/":"./vendor/three/examples/jsm/"}}
+</script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -1,0 +1,19 @@
+.home #gl.part-pickable{pointer-events:auto;touch-action:pan-y}
+.home #gl.part-under-pointer{cursor:zoom-in}
+.home.part-inspecting #gl{z-index:32;pointer-events:auto;touch-action:none;cursor:grab}
+.home.part-inspecting #gl:active{cursor:grabbing}
+.home.part-inspecting :is(.panel,#labs,.hud,.rail,#cur,.studio-cover){display:none}
+.part-hover-hint{position:fixed;z-index:35;pointer-events:none;padding:5px 10px;
+  background:#f8f6f0ed;color:#282622;border:1px solid #beb6a7;font:500 12px var(--sans)}
+.part-inspector{position:fixed;z-index:36;bottom:max(20px,env(safe-area-inset-bottom));left:4vw;
+  width:min(385px,92vw);padding:16px 19px;border:1px solid #bcb7ac;background:#f7f6f1f5;color:#292823}
+.part-inspector-heading{display:flex;gap:12px;justify-content:space-between;align-items:center}
+.part-inspector h2{font:400 clamp(24px,3vw,37px)/1.1 var(--serif);letter-spacing:-.025em}
+.part-inspector button{font:500 13px var(--sans);color:#322f27;border:1px solid #a59d90;
+  background:#fffdf8;border-radius:22px;min-height:38px;padding:7px 13px}
+.part-inspector button:focus-visible{outline:2px solid #655b41;outline-offset:2px}
+.part-description{margin:9px 0 12px;font:400 14px/1.45 var(--sans)}
+.part-inspector-tools{display:flex;gap:6px;align-items:center}
+.part-inspector-tools span{font:500 12px var(--sans);margin-right:auto;color:#5c584e}
+.part-inspector-tools button{min-width:42px;font-size:16px}
+@media(max-width:600px){.part-inspector{padding:12px 14px}.part-description{font-size:13px}}
