@@ -487,7 +487,7 @@ function buildCalibre(opts){
   anchor('dial',dialG,0,.7,.08);
   anchor('case',caseG,0,-.98,-.05);
   anchor('movement',mvWrap,0,.78,-.12);
-  anchor('gear',mvF.g,-.087,.20,ZG+TH/2+.02);
+  anchors.gear=mvF.g.getObjectByName('Gear 1');
   anchor('hands',handsG,0,.58,.15);
   anchor('back',backG,0,-.9,-.31);
   anchors.caseback=anchors.back;
@@ -667,7 +667,7 @@ async function buildModel(source,opts){
   const axis=new T.Vector3(0,0,1);
   const gears=[];
   parts.movement.traverse(node=>{if(/^gear/i.test(node.name))gears.push([node,node.rotation.z])});
-  anchors.gear=names.get('anchorgear') || gears[0]?.[0] || parts.movement;
+  anchors.gear=gears[0]?.[0] || names.get('anchorgear') || parts.movement;
   const hinges=[];
   root.traverse(node=>{if(node.userData.strapHinge)hinges.push(node)});
   const plots=names.get('luminousplots');

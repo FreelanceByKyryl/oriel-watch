@@ -49,12 +49,14 @@ let currentSelection, generation=0, sceneReady=false;
 let progress=0, last=performance.now(), clock=0;
 let turnX=0, turnY=0, drag=null;
 const aim = new T.Vector3(), gear = new T.Vector3();
+const boreAxis = new T.Vector3(), flightEye = new T.Vector3();
+const frontLayers = ['crystal','bezel','hands','dial'];
 const cursor=$('#cur');
 let pointerX=0, pointerY=0, cursorX=0, cursorY=0;
 
 // Camera marks from the first revision: side profile, axial separation, then through the train.
 const track=[];
-let state={yaw:0,pitch:0,d:12,x:0,explode:0,front:1,lume:0,inside:0};
+let state={yaw:0,pitch:0,d:12,x:0,explode:0,front:1,lume:0,inside:0,hub:0};
 function mark(at,delta={}) {
   state={...state,...delta};
   track.push([at,state]);
@@ -62,11 +64,14 @@ function mark(at,delta={}) {
 mark(0); mark(.08);
 mark(.17,{yaw:-34,pitch:8,d:6.2,x:1.2}); mark(.23,{yaw:-62,pitch:12,d:6.1}); mark(.27);
 mark(.34,{yaw:-62,pitch:12,d:10.2,x:-.9,explode:1}); mark(.43);
-mark(.48,{yaw:-63,pitch:8,d:6.2,x:0,inside:.50});
-mark(.52,{yaw:-56,pitch:8,d:2.4,inside:1});
-mark(.58,{yaw:-39,pitch:10,d:1.38}); mark(.65,{yaw:-23,pitch:12,d:.82});
-mark(.68,{yaw:-54,pitch:8,d:6.8,inside:.75});
-mark(.72,{explode:0,yaw:-16,pitch:4,d:5.6,x:1.25,front:1,inside:0});
+// Distances during the dive are measured from the bore, along the case axis.
+mark(.48,{yaw:-45,pitch:6,d:5.8,x:0,inside:.55});
+mark(.51,{yaw:0,pitch:0,d:4.15,inside:1});
+mark(.59,{d:-.36});
+mark(.65,{hub:1});
+mark(.695,{d:4.15,hub:0});
+mark(.708,{yaw:-50,pitch:6,d:6.4,inside:.25});
+mark(.72,{explode:0,yaw:-16,pitch:4,d:5.6,x:1.25,inside:0});
 mark(.74,{lume:1}); mark(.79);
 mark(.83,{yaw:-180,pitch:0,d:6.3,x:-1.2,lume:0}); mark(.88,{yaw:-196,pitch:-6});
 mark(.93,{yaw:-330,pitch:8,x:1.25}); mark(1,{yaw:-360,pitch:0,d:9.5,x:0});
@@ -159,7 +164,6 @@ function init() {
 addEventListener('resize',resize);
 addEventListener('pageshow',()=>loadSelection().catch(unavailable));
 
-// Hovered labels and ray hits open the same part on desktop and touch screens.
 function renderWatch(s,dt,now) {
   const narrow=compact.matches, mix=smooth(.06,.16,progress);
   const blend=1-smooth(.055,.137,progress);
@@ -185,15 +189,24 @@ function renderWatch(s,dt,now) {
   rig.rotation.set(T.MathUtils.degToRad(s.pitch+turnY),T.MathUtils.degToRad(s.yaw+turnX),
     T.MathUtils.degToRad(8*first),'YXZ');
   watch.update({t:clock,ang:clock*.82,E:s.explode,front:s.front,brace:1-smooth(0,.55,s.explode),lume:s.lume,dark:s.lume,open:smooth(.79,.84,progress)*(1-smooth(.88,.93,progress))});
+  // Widen the gap ahead of the case so the camera can enter behind the dial.
+  for(const key of frontLayers)watch.parts[key].position.z+=4.4*macro;
   rig.updateMatrixWorld(true);
-  aim.set(0,0,0);
-  const focal=watch.anchors.gear || watch.parts.movement;
-  if(focal&&macro>0){
-    focal.getWorldPosition(gear);
-    aim.copy(gear).multiplyScalar(macro);
-    if(!narrow)aim.x-=.11*macro;
+  camera.position.set(0,0,d);
+  aim.set(0,0,-1);
+  if(macro>0){
+    const body=watch.parts.case;
+    boreAxis.set(0,0,1).transformDirection(body.matrixWorld);
+    flightEye.set(0,0,s.d).applyMatrix4(body.matrixWorld);
+    if(s.hub>0){
+      watch.anchors.gear.getWorldPosition(gear);
+      gear.addScaledVector(boreAxis,.65);
+      flightEye.lerp(gear,s.hub);
+    }
+    camera.position.lerp(flightEye,macro);
+    aim.lerp(boreAxis.negate(),macro);
   }
-  camera.position.copy(aim);camera.position.z+=d;
+  aim.add(camera.position);
   camera.lookAt(aim);camera.updateMatrixWorld();
   const inspectable=s.explode>.77 && progress>=.305 && progress<.47;
   inspector.update(inspectable,dt);
