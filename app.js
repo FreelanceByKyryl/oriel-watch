@@ -79,9 +79,8 @@ function sample(p) {
   return sampled;
 }
 
-function showPortrait(selection) {
+function selectedModel(selection) {
   const model=window.ORIEL_MODELS.find(m=>m.id===selection.model) ?? window.ORIEL_MODELS.find(m=>m.id==='aurelia');
-  updatePortrait(portrait,model.id,selection.theme,selection.strap);
   all('[data-case-spec]').forEach(el=>el.textContent=model.mat);
   return model;
 }
@@ -91,7 +90,7 @@ function resize() {
   camera.aspect=innerWidth/innerHeight;
   camera.updateProjectionMatrix();
   const box=portrait.getBoundingClientRect();
-  // Start the geometry at the studio image's screen position and apparent height.
+  // Frame the assembled watch inside the responsive hero slot.
   const height=portrait.offsetHeight||box.height;
   const visibleHeight=4.8*innerHeight/height;
   fit={d:visibleHeight/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2))),
@@ -102,7 +101,7 @@ function resize() {
 async function loadSelection() {
   const selection=readPortrait(), signature=JSON.stringify(selection);
   if(signature===currentSelection)return;
-  const model=showPortrait(selection);
+  const model=selectedModel(selection);
   // pageshow can run before the first WebGL frame, especially on a warm load.
   if(!renderer)return;
   currentSelection=signature;
@@ -128,6 +127,9 @@ async function loadSelection() {
 function unavailable(error) {
   console.warn('ORIEL: using studio photography because the 3D scene is unavailable.',error.message);
   download.hidden=true; sceneReady=false; canvas.hidden=true; labs.hidden=true;
+  const selection=readPortrait();
+  if(!portrait.firstElementChild)portrait.append(new Image());
+  updatePortrait(portrait,selection.model,selection.theme,selection.strap);
   cover.style.opacity='1';
   document.body.classList.add('studio-only');
   $('.anatomy-panel p:last-child').textContent='The movement sits beneath the dial, protected by the case and its sapphire back.';
@@ -187,7 +189,6 @@ function renderWatch(s,dt,now) {
   const blend=1-smooth(.055,.137,progress);
   cover.style.opacity=blend.toFixed(3);
   if(blend>0 && !reduced.matches)cover.firstElementChild.style.translate=(-progress*85).toFixed(1)+'px 0';
-  canvas.style.opacity=(1-blend).toFixed(3);
   const wide=camera.aspect, narrowAspect=Math.min(1,wide);
   const readScale=narrow?1.05:Math.max(1,1.55/wide);
   const macro=s.inside;
@@ -226,13 +227,11 @@ function renderWatch(s,dt,now) {
     shadow.position.copy(rig.position);shadow.position.y-=2.14;shadow.position.z-=.9;
     shadow.material.opacity=(1-2*s.explode)*(1-s.lume);
   }
-  if(blend<1){
-    keyLight.intensity=1.8*(1-.98*s.lume);
-    rimLight.intensity=1.5*(1-.96*s.lume);
-    fillLight.intensity=.45*(1-.98*s.lume);
-    renderer.toneMappingExposure=.89-.49*s.lume;
-    pipeline.render(dt,s.lume);
-  }
+  keyLight.intensity=1.8*(1-.98*s.lume);
+  rimLight.intensity=1.5*(1-.96*s.lume);
+  fillLight.intensity=.45*(1-.98*s.lume);
+  renderer.toneMappingExposure=.89-.49*s.lume;
+  pipeline.render(dt,s.lume);
 }
 
 const maxScroll=()=>Math.max(1,document.documentElement.scrollHeight-innerHeight);
@@ -308,7 +307,5 @@ function frame(now){
   }
 }
 
-// Paint the studio opening before allocating the 3D renderer.
-showPortrait(readPortrait());
 requestAnimationFrame(frame);
 requestAnimationFrame(()=>requestAnimationFrame(init));

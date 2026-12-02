@@ -6,8 +6,8 @@
 .home .panel {will-change:auto}
 .home .panel[hidden] {display:none}
 .home .panel.hero {opacity:1;visibility:visible}
-.home #gl {visibility:visible;pointer-events:auto;opacity:0;touch-action:pan-y}
-.home .studio-cover {opacity:1}
+.home #gl {visibility:visible;pointer-events:auto;opacity:1;touch-action:pan-y}
+.home .studio-cover {opacity:1;z-index:1}
 .home .studio-cover span {pointer-events:none}
 .home .watch-photo {rotate:-8deg}
 .home .panel .in {pointer-events:none}
