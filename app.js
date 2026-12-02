@@ -27,15 +27,14 @@ const parts = [
   ['case','Case'],['movement','Calibre ORI-01'],['caseback','Caseback']
 ];
 
-const buttons = new Map(parts.map(([key,text],i) => {
+parts.forEach(([key,text]) => {
   const button = document.createElement('button');
   button.type='button'; button.dataset.part=key; button.textContent=text;
-  button.className='part-label '+(i%2?'below':'above');
+  button.className='part-label';
   button.setAttribute('aria-label','Inspect '+text);
   button.addEventListener('click',()=>inspector?.enter(key,button));
   labs.append(button);
-  return [key,button];
-}));
+});
 const dots = sections.map(([label,at]) => {
   const btn=document.createElement('button');
   btn.type='button'; btn.dataset.go=at; btn.setAttribute('aria-label',label);
@@ -49,7 +48,7 @@ let keyLight,rimLight,fillLight;
 let currentSelection, generation=0, sceneReady=false;
 let progress=0, last=performance.now(), clock=0;
 let turnX=0, turnY=0, drag=null;
-const pickPoint = new T.Vector3(), aim = new T.Vector3(), gear = new T.Vector3();
+const aim = new T.Vector3(), gear = new T.Vector3();
 const cursor=$('#cur');
 let pointerX=0, pointerY=0, cursorX=0, cursorY=0;
 
@@ -63,10 +62,11 @@ function mark(at,delta={}) {
 mark(0); mark(.08);
 mark(.17,{yaw:-34,pitch:8,d:6.2,x:1.2}); mark(.23,{yaw:-62,pitch:12,d:6.1}); mark(.27);
 mark(.34,{yaw:-62,pitch:12,d:10.2,x:-.9,explode:1}); mark(.43);
-mark(.48,{yaw:-34,pitch:6,d:4.6,x:0,front:0});
-mark(.52,{yaw:0,pitch:0,d:2.3,explode:0,inside:.2});
-mark(.58,{yaw:-15,pitch:12,d:1.38,inside:.85}); mark(.66,{yaw:10,pitch:17,d:.74,inside:1});
-mark(.70,{yaw:-16,pitch:4,d:5.6,x:1.25,front:1,inside:0});
+mark(.48,{yaw:-63,pitch:8,d:6.2,x:0,inside:.50});
+mark(.52,{yaw:-56,pitch:8,d:2.4,inside:1});
+mark(.58,{yaw:-39,pitch:10,d:1.38}); mark(.65,{yaw:-23,pitch:12,d:.82});
+mark(.68,{yaw:-54,pitch:8,d:6.8,inside:.75});
+mark(.72,{explode:0,yaw:-16,pitch:4,d:5.6,x:1.25,front:1,inside:0});
 mark(.74,{lume:1}); mark(.79);
 mark(.83,{yaw:-180,pitch:0,d:6.3,x:-1.2,lume:0}); mark(.88,{yaw:-196,pitch:-6});
 mark(.93,{yaw:-330,pitch:8,x:1.25}); mark(1,{yaw:-360,pitch:0,d:9.5,x:0});
@@ -119,8 +119,7 @@ async function loadSelection() {
   watch=next;
   watch.setMetal(model.mc,model.pc);
   rig.add(watch.root);
-  inspector=createInspector({T,canvas,camera,rig,watch,
-    markHover:key=>buttons.forEach((b,k)=>b.classList.toggle('hovered',key===k))});
+  inspector=createInspector({T,canvas,camera,rig,watch});
   sceneReady=true;
   resize();
 }
@@ -161,29 +160,6 @@ addEventListener('resize',resize);
 addEventListener('pageshow',()=>loadSelection().catch(unavailable));
 
 // Hovered labels and ray hits open the same part on desktop and touch screens.
-function positionLabels() {
-  if(compact.matches)return;
-  const lastEnd=[0,0];
-  const labelSizes=[...buttons.values()].map(b=>[b.offsetWidth,b.offsetHeight]);
-  for(const [i,[key]] of parts.entries()) {
-    const button=buttons.get(key);
-    const anchor=watch.anchors[key] || watch.anchors[key==='caseback'?'back':key] || watch.parts[key];
-    if(!anchor)continue;
-    pickPoint.setFromMatrixPosition(anchor.matrixWorld).project(camera);
-    const x=(pickPoint.x*.5+.5)*innerWidth;
-    const y=(.5-pickPoint.y*.5)*innerHeight;
-    const parity=i%2;
-    const [width,height]=labelSizes[i];
-    const left=Math.min(innerWidth-width-8,Math.max(8,lastEnd[parity]+4,x-width*.5));
-    lastEnd[parity]=left+width;
-    const stem=30+(i%3)*7;
-    const top=parity?y+stem:y-stem-height;
-    button.style.transform='translate('+left.toFixed(1)+'px,'+top.toFixed(1)+'px)';
-    button.style.setProperty('--pin-x',Math.min(width-4,Math.max(3,x-left))+'px');
-    button.style.setProperty('--stem',stem+'px');
-  }
-}
-
 function renderWatch(s,dt,now) {
   const narrow=compact.matches, mix=smooth(.06,.16,progress);
   const blend=1-smooth(.055,.137,progress);
@@ -192,13 +168,14 @@ function renderWatch(s,dt,now) {
   const wide=camera.aspect, narrowAspect=Math.min(1,wide);
   const readScale=narrow?1.05:Math.max(1,1.55/wide);
   const macro=s.inside;
+  const framing=s.explode*(1-s.inside);
   let d=s.d*readScale;
   if(narrow){
     d*=1+(1/narrowAspect-1)*.4;
     const fitted=7.45/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2))*wide)+.7;
-    d+=(Math.max(d,fitted)-d)*s.explode;
+    d+=(Math.max(d,fitted)-d)*framing;
   }else{
-    d+=s.explode*Math.max(0,16.5/wide-s.d+2.65);
+    d+=framing*Math.max(0,16.5/wide-s.d+2.65);
   }
   const first=1-mix;
   d=d*mix+fit.d*first;
@@ -221,7 +198,7 @@ function renderWatch(s,dt,now) {
   const inspectable=s.explode>.77 && progress>=.305 && progress<.47;
   inspector.update(inspectable,dt);
   labs.hidden=!inspectable||Boolean(inspector.active);
-  if(!labs.hidden)positionLabels();
+
   shadow.visible=!inspector.active && s.explode<.5 && s.front>.9 && s.inside<.01 && progress<.80;
   if(shadow.visible){
     shadow.position.copy(rig.position);shadow.position.y-=2.14;shadow.position.z-=.9;

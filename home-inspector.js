@@ -9,7 +9,7 @@ const descriptions = {
   caseback: ['Exhibition caseback', 'A rear window lets you see the rotor and bridges while the caseback encloses the movement.']
 };
 
-export function createInspector({T, canvas, camera, rig, watch, markHover = () => {}, onSelect = () => {}}) {
+export function createInspector({T, canvas, camera, rig, watch, onSelect = () => {}}) {
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const parts = new Map(Object.keys(descriptions).map(key => [key, watch.parts[key]]).filter(([, part]) => part));
   const meshOwners = new Map();
@@ -52,26 +52,14 @@ export function createInspector({T, canvas, camera, rig, watch, markHover = () =
   document.body.append(panel);
   const closeButton = panel.querySelector('.part-inspector-close');
   const title = panel.querySelector('h2'), description = panel.querySelector('.part-description');
-  const hint = document.createElement('div');
-  hint.className = 'part-hover-hint';
-  hint.setAttribute('aria-hidden', 'true');
-  hint.hidden = true;
-  document.body.append(hint);
-
-  function setHover(key, event) {
-    if (key !== hovered) {
-      hovered = key;
-      markHover(key);
-      canvas.classList.toggle('part-under-pointer', Boolean(key));
-    }
-    hint.hidden = !key || !event || event.pointerType === 'touch';
-    if (hint.hidden) return;
-    hint.textContent = descriptions[key][0];
-    hint.style.left = Math.min(innerWidth - 146, event.clientX + 16) + 'px';
-    hint.style.top = Math.max(8, event.clientY - 36) + 'px';
+  function setHover(key) {
+    hovered=key;
+    canvas.classList.toggle('part-under-pointer',Boolean(key));
   }
 
   function isVisible(object) {
+    const materials=Array.isArray(object.material)?object.material:[object.material];
+    if(materials.every(material=>!material.visible))return false;
     for (let parent = object; parent; parent = parent.parent) {
       if (!parent.visible) return false;
     }
@@ -224,7 +212,7 @@ export function createInspector({T, canvas, camera, rig, watch, markHover = () =
     hoverEvent = event;
     if (!pendingHover) pendingHover = requestAnimationFrame(() => {
       pendingHover = 0;
-      if (enabled && !active && hoverEvent) setHover(hitAt(hoverEvent), hoverEvent);
+      if (enabled && !active && hoverEvent) setHover(hitAt(hoverEvent));
     });
   }, options);
   canvas.addEventListener('pointerleave', () => {
@@ -250,7 +238,6 @@ export function createInspector({T, canvas, camera, rig, watch, markHover = () =
       listener.abort();
       cancelAnimationFrame(pendingHover);
       panel.remove();
-      hint.remove();
       canvas.classList.remove('part-pickable','part-under-pointer');
     }
   };

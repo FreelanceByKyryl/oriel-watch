@@ -16,19 +16,8 @@
 .home .anatomy-panel h2 {font-size:clamp(34px,4.1vw,72px)}
 .home #labs {z-index:21}
 .home #labs[hidden] {display:none}
-.part-label {
-  position:absolute;left:0;top:0;padding:7px 10px;text-align:left;pointer-events:auto;
-  border:1px solid #b6a68a;border-radius:3px;color:#322d26;background:#faf8f3f5;
-  line-height:1.25;white-space:nowrap;font-size:clamp(11px,1vw,15px);
-  transition:color .16s,background .16s;
-}
-.part-label::after {
-  content:"";position:absolute;left:var(--pin-x);height:var(--stem);width:1px;
-  background:#8f784f;pointer-events:none;
-}
-.part-label.above::after {top:100%}
-.part-label.below::after {bottom:100%}
-.part-label:is(.hovered,:hover,:focus-visible) {background:#473d2e;color:white}
+.part-label:not(:focus-visible){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);pointer-events:none}
+.part-label:focus-visible{position:fixed;left:5vw;bottom:15vh;background:#fff;color:#302a22;padding:10px 16px}
 .home .panel:not(.hero) .in {background:none}
 .home.in-mechanism .panel .in {
   color:#211e19;background:#faf8f3f2;padding:clamp(16px,2vw,30px);
@@ -44,17 +33,10 @@
   .home .anatomy-panel h2 .headline-line{display:inline}
   .home .anatomy-panel h2 .headline-line > span{display:inline}
   .home .anatomy-panel h2 .headline-line:not(:last-child)::after{content:" "}
-  .home #labs:not([hidden]){
-    top:54%;left:4%;right:4%;bottom:auto;display:flex;justify-content:center;
-    flex-wrap:wrap;gap:4px;
-  }
-  .part-label{position:static;transform:none!important;font-size:12px;min-height:32px}
-  .part-label::after{display:none}
   .home.in-mechanism .panel .in{max-width:100%;padding:16px 6vw;background:#faf8f3f2}
 }
 @media(max-height:660px) and (max-width:900px){
   .home .anatomy-panel .in > :not(p:last-child){display:none}
-  .home #labs:not([hidden]){top:52%}
 }
 
 .home #model-progress {position:fixed;top:auto;bottom:8vh;left:60%;width:12%;height:2px;z-index:15}

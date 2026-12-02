@@ -3,8 +3,6 @@
 .home.part-inspecting #gl{z-index:32;pointer-events:auto;touch-action:none;cursor:grab}
 .home.part-inspecting #gl:active{cursor:grabbing}
 .home.part-inspecting :is(.panel,#labs,.hud,.rail,#cur,.studio-cover){display:none}
-.part-hover-hint{position:fixed;z-index:35;pointer-events:none;padding:5px 10px;
-  background:#f8f6f0ed;color:#282622;border:1px solid #beb6a7;font:500 12px var(--sans)}
 .part-inspector{position:fixed;z-index:36;bottom:max(20px,env(safe-area-inset-bottom));left:4vw;
   width:min(385px,92vw);padding:16px 19px;border:1px solid #bcb7ac;background:#f7f6f1f5;color:#292823}
 .part-inspector-heading{display:flex;gap:12px;justify-content:space-between;align-items:center}
