@@ -80,17 +80,66 @@ function leatherRibbon(T, side) {
   return geometry;
 }
 
-function linkPlate(T, width, fraction, depth) {
-  // Rounded edge transition keeps each highlight continuous around a link.
-  const x = width/2, y = fraction/2, r = Math.min(.036, width*.13);
-  const shape = new T.Shape();
-  shape.moveTo(-x+r,-y);
-  shape.lineTo(x-r,-y); shape.quadraticCurveTo(x,-y,x,-y+r);
-  shape.lineTo(x,y-r); shape.quadraticCurveTo(x,y,x-r,y);
-  shape.lineTo(-x+r,y); shape.quadraticCurveTo(-x,y,-x,y-r);
-  shape.lineTo(-x,-y+r); shape.quadraticCurveTo(-x,-y,-x+r,-y);
-  return new T.ExtrudeGeometry(shape,{depth,steps:1,bevelEnabled:true,bevelSize:.012,
-    bevelThickness:.011,bevelSegments:3,curveSegments:4});
+const linkProfiles = new Map();
+
+function linkPlate(T, centre) {
+  if (linkProfiles.has(centre)) return linkProfiles.get(centre);
+  const x = centre ? .204 : .132, y = centre ? .49 : .475;
+  const vertices = [], uv = [], indices = [];
+  // A rounded rectangular blank, rolled over its top and bevelled along its shoulders.
+  const rings = [[.025,.006],[.90,.006],[.97,.012],[1,.025],[1,.055],
+    [.985,.068],[.945,.08],[.87,.088],[.69,.097],[.44,.103],[.19,.106],[.025,.107]];
+  const steps = 24;
+  const round = v => Math.sign(v)*Math.pow(Math.abs(v),.32);
+  for (const [radius,height] of rings) {
+    for (let i=0;i<steps;i++) {
+      const a=i/steps*Math.PI*2;
+      const u=round(Math.cos(a))*radius, v=round(Math.sin(a))*radius;
+      vertices.push(u*x,v*y,height*(centre ? 1 : .84)-.013*v*v);
+      uv.push((u+1)/2,(v+1)/2);
+    }
+  }
+  for(let row=1;row<rings.length;row++)for(let i=0;i<steps;i++){
+    const a=(row-1)*steps+i,b=(row-1)*steps+(i+1)%steps;
+    indices.push(a,b,a+steps,b,b+steps,a+steps);
+  }
+  const last=(rings.length-1)*steps;
+  for(let i=1;i<steps-1;i++)indices.push(0,i+1,i,last,last+i,last+i+1);
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  geo.setIndex(indices);geo.computeVertexNormals();
+  linkProfiles.set(centre,geo);
+  return geo;
+}
+
+// The GLB supplies the per-link pivots and taper. The close-up profile is shared by all instances.
+export function finishBracelet(T, bracelet) {
+  const bridges=[];
+  bracelet?.traverse(mesh => {
+    if(!mesh.isInstancedMesh)return;
+    const centre=mesh.material.roughness<.18;
+    mesh.geometry=linkPlate(T,centre);
+    mesh.material.color.set(centre ? 0xbec4c7 : 0xb9bec1);
+    mesh.material.metalness=.94;
+    mesh.material.roughness=centre ? .23 : .39;
+    mesh.computeBoundingSphere();
+    if(centre)bridges.push(mesh);
+  });
+  // The tongues connect all three rows below the polished face. A wider end link seats between the lugs.
+  for(const links of bridges){
+    const matrix=new T.Matrix4(), local=new T.Matrix4();
+    const tongues=new T.InstancedMesh(new T.BoxGeometry(.83,.88,.054),links.material,links.count);
+    for(let i=0;i<links.count;i++){
+      links.getMatrixAt(i,matrix);
+      tongues.setMatrixAt(i,matrix.multiply(local.makeTranslation(0,-.16,-.008)));
+    }
+    const end=new T.Mesh(linkPlate(T,true),links.material);
+    links.getMatrixAt(0,matrix);
+    matrix.multiply(local.makeTranslation(0,-.93,-.016)).scale(new T.Vector3(2.42,1.42,.84));
+    matrix.decompose(end.position,end.quaternion,end.scale);
+    links.parent.add(tongues,end);
+  }
 }
 
 export function buildStraps(T, opts = {}, materials) {
@@ -155,8 +204,8 @@ export function buildStraps(T, opts = {}, materials) {
 
   const pitchCount = 20, pitchAngle = SWEEP/pitchCount;
   const plates = [
-    {geometry:linkPlate(T,.39,.9,.075),mat:bpolish,columns:[0],delay:.24},
-    {geometry:linkPlate(T,.247,.85,.070),mat:bsteel,columns:[-.355,.355],delay:0}
+    {geometry:linkPlate(T,true),mat:bpolish,columns:[0],delay:.24},
+    {geometry:linkPlate(T,false),mat:bsteel,columns:[-.355,.355],delay:0}
   ];
   for (const side of [1,-1]) {
     const half = hingedHalf(steel,side);

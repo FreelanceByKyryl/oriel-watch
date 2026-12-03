@@ -1,7 +1,7 @@
 /* ORIEL's photographic calibre and optional artist-supplied GLB assemblies. */
 import * as T from 'three';
-import {buildStraps, loadStrapSurface} from './straps.js';
-import {loadDialSurface, makeDialMaterial} from './dial-surface.js';
+import {buildStraps, finishBracelet, loadStrapSurface} from './straps.js';
+import {loadDialSurface, makeDialMaterial, mountDressIndices} from './dial-surface.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
@@ -90,12 +90,58 @@ function wheelFinish(){
     }
   });
 }
-function glowTex(){
-  return tex(128,128,(g,w,h)=>{
-    const r=g.createRadialGradient(64,64,0,64,64,64);
-    r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.25,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');
-    g.fillStyle=r;g.fillRect(0,0,w,h);
+// Calibrate the inlays to the baton lengths on each 384 px photographic dial.
+const batonLayouts={
+  nocturne:{inner:137,outer:165,width:3.8,short:{3:[162,170],6:[164,172],9:[161,168]},skip:[0],cy:194},
+  aurelia:{inner:126,outer:166,width:4,short:{6:[155,172]}},
+  sylva:{inner:138,outer:163,width:3.2,short:{0:[159,169],6:[159,169],9:[159,169]}},
+  abyssal:{inner:148,outer:170,width:3,skip:[0,6]}
+};
+function fitBatons(plots,modelId){
+  const layout=batonLayouts[modelId];
+  if(!layout||!plots)return;
+  const unit=.896/192;
+  plots.children.filter(node=>node.isMesh).forEach((plot,i)=>{
+    if(layout.skip?.includes(i)){plot.visible=false;return}
+    const [inner,outer]=layout.short?.[i]||[layout.inner,layout.outer];
+    const radius=(inner+outer)*.5*unit,angle=i*PI/6;
+    if(modelId==='aurelia')plot.position.z=.099;
+    plot.position.x=Math.sin(angle)*radius;
+    plot.position.y=Math.cos(angle)*radius+(192-(layout.cy||192))*unit;
+    plot.scale.set(layout.width*unit/.026,(outer-inner)*unit/.092,1);
   });
+}
+
+// A polished ridge separates the two planes of a dress hand all the way to its point.
+function handBlade(length,width){
+  const vertices=[0,-.078,0,-width,.105,0,0,length,0,width,.105,0,0,.085,.023];
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  geometry.setIndex([0,4,1,1,4,2,2,4,3,3,4,0,0,1,2,0,2,3]);
+  const blade=geometry.toNonIndexed();
+  geometry.dispose();blade.computeVertexNormals();
+  return blade;
+}
+
+let phosphorMap;
+function applyPhosphor(mat){
+  if(!phosphorMap){
+    // Soft edges and fine grains give the luminous compound a recessed core.
+    phosphorMap=tex(64,128,(g,w,h)=>{
+      const pixels=g.createImageData(w,h);
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+        const u=(x+.5)/w*2-1,v=(y+.5)/h*2-1;
+        const edge=Math.max(Math.abs(u),Math.abs(v)**4);
+        const grain=Math.sin(x*12.99+y*78.23)*43758.55;
+        const value=245*(1-.83*edge**2.8)*(.92+.08*(grain-Math.floor(grain)));
+        const i=(y*w+x)*4;
+        pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=value;pixels.data[i+3]=255;
+      }
+      g.putImageData(pixels,0,0);
+    },false);
+  }
+  mat.color.set(0xc8d4c3);mat.roughness=.74;mat.metalness=0;
+  mat.emissive.set(0x9de8be);mat.emissiveMap=phosphorMap;
 }
 
 const THEMES={
@@ -204,7 +250,7 @@ function buildCalibre(opts){
 
   const steel=reg(new T.MeshStandardMaterial({color:0xd9dde2,metalness:1,roughness:.33,roughnessMap:brush,bumpMap:brush,bumpScale:.025,side:DS}));
   const polish=reg(new T.MeshStandardMaterial({color:0xf3f5f8,metalness:1,roughness:.06,side:DS}));
-  const fpolish=reg(new T.MeshStandardMaterial({color:0xf3f5f8,metalness:1,roughness:.08,transparent:true,side:DS}));
+  const fpolish=reg(new T.MeshStandardMaterial({color:0xf3f5f8,metalness:1,roughness:.24,transparent:true,side:DS}));
   const gold=reg(new T.MeshStandardMaterial({color:0xdcae52,metalness:1,roughness:.22,side:DS}));
   const rhod=reg(new T.MeshStandardMaterial({color:0xc0c4c6,map:gen,metalness:.78,roughness:.43,side:DS}));
   const blued=reg(new T.MeshStandardMaterial({color:0x2146a8,metalness:.85,roughness:.22}));
@@ -212,8 +258,8 @@ function buildCalibre(opts){
   const dark=reg(new T.MeshStandardMaterial({color:0x07080a,metalness:.4,roughness:.45}));
   const lume=new T.MeshStandardMaterial({color:0xdcefe2,emissive:0x35ff95,emissiveIntensity:.05,roughness:.6,transparent:true});
   const glass=reg(new T.MeshPhysicalMaterial({
-    color:0xe8f3f7,metalness:0,roughness:.025,ior:1.77,transmission:.16,thickness:.035,
-    clearcoat:1,clearcoatRoughness:.04,transparent:true,opacity:.065,side:T.FrontSide,depthWrite:false
+    color:0xe8f3f7,metalness:0,roughness:.035,ior:1.77,transmission:0,thickness:.035,
+    clearcoat:.4,clearcoatRoughness:.075,transparent:true,opacity:.035,side:T.FrontSide,depthWrite:false
   }));
   const bsteel=reg(steel.clone());bsteel.transparent=true;
   const bpolish=reg(polish.clone());bpolish.transparent=true;
@@ -283,6 +329,7 @@ function buildCalibre(opts){
     }
   }
   const strapGroups=buildStraps(T,opts,{bsteel,bpolish});
+  finishBracelet(T,strapGroups.steel);
   caseG.add(strapGroups.steel,strapGroups.leather);
 
   // The dress watches have a narrow rolled bezel that follows the perimeter of the dial.
@@ -306,6 +353,7 @@ function buildCalibre(opts){
 
   /* ---- dial and index lume ---- */
   const dialG=new T.Group();
+  if(opts.dialSurface?.dress)reg(mountDressIndices(T,dialG));
   const finish=opts.dialSurface ? makeDialMaterial(T,opts.dialSurface) : null;
   const dialMat=reg(finish ? finish.material : new T.MeshStandardMaterial({
     map:dialTex(THEMES[theme]||THEMES.black),metalness:.15,roughness:.52,transparent:true,side:DS
@@ -314,37 +362,26 @@ function buildCalibre(opts){
   const dialEdge=cylZ(plateRadius,plateRadius,.023,reg(rhod.clone()),160);
   dialEdge.position.z=.062;
   dialG.add(dialEdge,M(new T.CircleGeometry(plateRadius,192),dialMat,0,0,.085));
-  const glowMat=new T.SpriteMaterial({map:glowTex(),color:0x53ffbb,blending:T.AdditiveBlending,
-    transparent:true,opacity:0,depthWrite:false});
-  const sprite=(x,y,z,scale)=>{
-    const sp=new T.Sprite(glowMat);sp.position.set(x,y,z);sp.scale.set(scale,scale,1);return sp;
-  };
+  applyPhosphor(lume);
   const luminousPlots=new T.Group();
   for(let i=0;i<12;i++){
     const angle=i*PI/6;
     const index=M(new T.BoxGeometry(.026,.092,.005),lume,
       Math.sin(angle)*.761,Math.cos(angle)*.761,.089);
     index.rotation.z=-angle;
-    luminousPlots.add(index,sprite(index.position.x,index.position.y,.093,.105));
+    luminousPlots.add(index);
   }
+  fitBatons(luminousPlots,opts.modelId);
   dialG.add(luminousPlots);
 
   /* ---- independently pivoted faceted hands ---- */
   const handsG=new T.Group();
   function hand(length,halfWidth,height){
     const group=new T.Group();
-    // Folded lengthwise so each half catches a different studio reflection.
-    const positions=new Float32Array([
-      0,-.075,0, -halfWidth,.13,0, 0,length,0,
-      0,-.075,0, 0,length,0, halfWidth,.13,0,
-      0,-.075,.009, 0,length,.009, -halfWidth,.13,0,
-      0,-.075,.009, halfWidth,.13,0, 0,length,.009,
-    ]);
-    const blade=new T.BufferGeometry();
-    blade.setAttribute('position',new T.BufferAttribute(positions,3));blade.computeVertexNormals();
+    const blade=handBlade(length,halfWidth);
     group.add(M(blade,fpolish,0,0,height));
     const slot=M(new T.BoxGeometry(halfWidth*.57,length*.5,.004),lume,0,length*.47,height+.023);
-    group.add(slot,sprite(0,length*.45,height+.026,.15));
+    group.add(slot);
     return group;
   }
   const hourH=hand(.54,.041,.111),minH=hand(.756,.031,.145),secH=new T.Group();
@@ -487,12 +524,12 @@ function buildCalibre(opts){
   anchor('dial',dialG,0,.7,.08);
   anchor('case',caseG,0,-.98,-.05);
   anchor('movement',mvWrap,0,.78,-.12);
-  anchors.gear=mvF.g.getObjectByName('Gear 1');
+  anchors.gear=mvF.g.getObjectByName('Gear 2');
   anchor('hands',handsG,0,.58,.15);
   anchor('back',backG,0,-.9,-.31);
   anchors.caseback=anchors.back;
 
-  let lastEI=1;
+  let lastEI=-1;
   const layers=Object.entries(LAYERS);
   function update(o){
     const E=o.E||0,f=o.front===undefined?1:o.front,lu=o.lume||0;
@@ -509,10 +546,9 @@ function buildCalibre(opts){
     strapGroups[strapKind==='steel'?'leather':'steel'].visible=false;
     // At rest the original photographed indices remain visible without duplicate markers.
     luminousPlots.visible=lu>.015;
-    lume.emissiveIntensity=.012+lu*3.5;
-    glowMat.opacity=lu*.85*f;
+    lume.emissiveIntensity=.012+lu*1.45;
     const ei=1-.88*(o.dark||0);
-    if(Math.abs(ei-lastEI)>.002){lastEI=ei;mats.forEach(m=>{m.envMapIntensity=ei})}
+    if(Math.abs(ei-lastEI)>.002){lastEI=ei;mats.forEach(m=>{m.envMapIntensity=(m===dialMat ? .25 : .52)*ei})}
     const d=new Date(),s=d.getSeconds()+d.getMilliseconds()/1000,m=d.getMinutes()+s/60,h=d.getHours()%12+m/60;
     hourH.rotation.z=-h*PI/6;minH.rotation.z=-m*PI/30;secH.rotation.z=-s*PI/30;
     const t=o.t||0,ang=o.ang||0;
@@ -610,6 +646,7 @@ async function buildModel(source,opts){
   }
   anchors.back=anchors.caseback || anchors.back;
   anchors.caseback=anchors.back;
+  if(surface?.dress)mountDressIndices(T,parts.dial);
   const cloned=new Map(),lume=[],dial=[],metal=[],strap=[],materials=new Set();
   const partNodes=new Set(Object.values(parts));
   const metallicParts=new Set([parts.case,parts.caseback,parts.bezel]);
@@ -623,6 +660,14 @@ async function buildModel(source,opts){
       const bucket=cloned.get(materialKey);
       if(bucket.has(original))return bucket.get(original);
       let mat=nativeDial && original.name==='dial_lacquer' ? nativeDial.material : original.clone();
+      if(authored && mat.opacity===1 && under!==parts.crystal){
+        mat.depthWrite=true;
+        if(under===parts.steel||under===parts.leather)mat.transparent=false;
+      }
+      if(authored && under===parts.crystal && mat.transmission){
+        mat.transmission=0;mat.transparent=true;mat.depthWrite=false;
+        mat.opacity=.035;mat.clearcoat=.4;mat.clearcoatRoughness=.075;
+      }
       if(!authored&&under===parts.crystal&&!mat.transmission){
         mat.dispose();
         mat=new T.MeshPhysicalMaterial({color:0xffffff,roughness:.055,transmission:1,
@@ -632,7 +677,8 @@ async function buildModel(source,opts){
         if(value?.isTexture)value.anisotropy=Math.min(16,opts.aniso||16);
       }
       if(/lume|luminova/i.test(original.name)&&mat.emissive){
-        if(!mat.emissive.getHex())mat.emissive.set(0x64ffc5);
+        if(authored)applyPhosphor(mat);
+        else if(!mat.emissive.getHex())mat.emissive.set(0x9de8be);
         lume.push([mat,mat.emissiveIntensity]);
       }
       if(!authored&&under===parts.dial&&mat.color&&!/lume|index|marker|print/i.test(original.name))dial.push([mat,mat.color.clone()]);
@@ -649,6 +695,13 @@ async function buildModel(source,opts){
     node.material=Array.isArray(node.material)?node.material.map(convert):convert(node.material);
     if(!Array.isArray(node.material)&&/lume|luminova/i.test(node.material.name))node.layers.enable(LUME_LAYER);
   });
+  if(authored){
+    finishBracelet(T,parts.steel);
+    for(const [hand,length,width] of [[parts.hour,.54,.041],[parts.minute,.756,.031]]){
+      const blade=hand.children.find(mesh=>mesh.material?.name==='hands_polished');
+      if(blade){blade.geometry=handBlade(length,width);blade.material.roughness=.24}
+    }
+  }
   let theme=opts.theme??null;
   const setTheme=name=>{
     theme=Object.hasOwn(THEMES,name)?name:null;
@@ -667,10 +720,12 @@ async function buildModel(source,opts){
   const axis=new T.Vector3(0,0,1);
   const gears=[];
   parts.movement.traverse(node=>{if(/^gear/i.test(node.name))gears.push([node,node.rotation.z])});
-  anchors.gear=gears[0]?.[0] || names.get('anchorgear') || parts.movement;
+  anchors.gear=(authored && gears.find(([node])=>canonical(node.name)==='gear2')?.[0])
+    || names.get('anchorgear') || gears[0]?.[0] || parts.movement;
   const hinges=[];
   root.traverse(node=>{if(node.userData.strapHinge)hinges.push(node)});
   const plots=names.get('luminousplots');
+  if(authored)fitBatons(plots,opts.modelId);
   const rearBalance=names.get('balancerear');
   let lastDark=-1;
   const travelLayers=Object.entries(LAYERS);
@@ -696,10 +751,13 @@ async function buildModel(source,opts){
       const ratio=node.userData.gearRatio ?? ((i%2?-1:1)*(1+i*.13));
       node.rotation.z=z+(o.ang||0)*ratio;
     });
-    for(const [mat,intensity] of lume)mat.emissiveIntensity=intensity+(o.lume||0)*2.5;
+    for(const [mat,intensity] of lume)mat.emissiveIntensity=intensity+(o.lume||0)*(authored?1.45:2.5);
     if(Math.abs((o.dark||0)-lastDark)>.01){
       lastDark=o.dark||0;
-      for(const mat of materials)mat.envMapIntensity=1-lastDark*.88;
+      for(const mat of materials){
+        const studio=authored ? (mat===nativeDial?.material ? .25 : .52) : 1;
+        mat.envMapIntensity=studio*(1-lastDark*.88);
+      }
     }
   }
   setStrap(opts.strap);
@@ -781,7 +839,7 @@ function studioShadow(){
 
 function createPipeline(renderer,scene,camera){
   const mobile=matchMedia('(pointer: coarse)').matches;
-  let ratio=Math.min(devicePixelRatio||1,mobile?1.25:1.75);
+  let ratio=mobile ? Math.min(devicePixelRatio||1,1.5) : Math.min(Math.max(devicePixelRatio||1,1.5),2);
   let width=1,height=1,frames=0,total=0,composer,bloom;
   renderer.setPixelRatio(ratio);
   const vignette={uniforms:{tDiffuse:{value:null},glow:{value:null},amount:{value:0},
@@ -798,11 +856,13 @@ function createPipeline(renderer,scene,camera){
       vec4 color=texture2D(tDiffuse,uvOut);
       if(amount>0.0){
         vec3 halo=vec3(0.0);
-        for(int i=0;i<8;i++){
-          float angle=float(i)*.785398;
-          halo+=texture2D(glow,uvOut+vec2(cos(angle),sin(angle))*texel*2.7).rgb;
+        for(int x=-1;x<=1;x++){
+          for(int y=-1;y<=1;y++){
+            float weight=(x==0?2.0:1.0)*(y==0?2.0:1.0);
+            halo+=weight*texture2D(glow,uvOut+vec2(float(x),float(y))*texel*1.35).rgb;
+          }
         }
-        color.rgb+=halo*amount*.065*color.a;
+        color.rgb+=halo*(.22/16.0)*amount*color.a;
       }
       color.rgb*=1.0-.16*smoothstep(.15,.68,length(uvOut-.5));
       gl_FragColor=color;
@@ -828,7 +888,7 @@ function createPipeline(renderer,scene,camera){
       renderer.setSize(w,h,false);
       composer?.setSize(w,h);
       composer?.resizeAA();
-      bloom?.setSize(Math.max(1,w>>2),Math.max(1,h>>2));
+      bloom?.setSize(Math.max(1,Math.round(w*ratio*.5)),Math.max(1,Math.round(h*ratio*.5)));
     },
     render(dt,lume=0){
       if(dt>0&&frames<75){frames++;total+=dt}
@@ -843,17 +903,15 @@ function createPipeline(renderer,scene,camera){
         renderer.setSize(width,height,false);
         frames++;
       }
-      if(composer){
-        if(lume>.03){
-          const mask=camera.layers.mask;
-          camera.layers.set(LUME_LAYER);
-          renderer.setRenderTarget(bloom);
-          renderer.clear();
-          renderer.render(scene,camera);
-          renderer.setRenderTarget(null);
-          camera.layers.mask=mask;
-        }
-        composer.finish.uniforms.amount.value=lume>.03?lume:0;
+      if(composer && lume>.03){
+        const mask=camera.layers.mask;
+        camera.layers.set(LUME_LAYER);
+        renderer.setRenderTarget(bloom);
+        renderer.clear();
+        renderer.render(scene,camera);
+        renderer.setRenderTarget(null);
+        camera.layers.mask=mask;
+        composer.finish.uniforms.amount.value=lume;
         composer.finish.uniforms.texel.value.set(1/bloom.width,1/bloom.height);
         composer.render(dt);
       }

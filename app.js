@@ -43,44 +43,63 @@ const dots = sections.map(([label,at]) => {
   return btn;
 });
 
-let renderer, pipeline, scene, camera, rig, shadow, watch, inspector, fit;
+let renderer, pipeline, scene, camera, rig, shadow, watch, nightWatch, inspector, fit;
 let keyLight,rimLight,fillLight;
 let currentSelection, generation=0, sceneReady=false;
 let progress=0, last=performance.now(), clock=0;
 let turnX=0, turnY=0, drag=null;
 const aim = new T.Vector3(), gear = new T.Vector3();
-const boreAxis = new T.Vector3(), flightEye = new T.Vector3();
+const flightEye = new T.Vector3(), flightDirection = new T.Vector3();
 const frontLayers = ['crystal','bezel','hands','dial'];
 const cursor=$('#cur');
 let pointerX=0, pointerY=0, cursorX=0, cursorY=0;
 
 // Camera marks from the first revision: side profile, axial separation, then through the train.
 const track=[];
-let state={yaw:0,pitch:0,d:12,x:0,explode:0,front:1,lume:0,inside:0,hub:0};
+let state={yaw:0,pitch:0,d:12,x:0,explode:0,front:1,lume:0,inside:0,side:0,hub:0};
 function mark(at,delta={}) {
   state={...state,...delta};
   track.push([at,state]);
 }
-mark(0); mark(.08);
+mark(0,{yaw:-8,pitch:4}); mark(.08);
 mark(.17,{yaw:-34,pitch:8,d:6.2,x:1.2}); mark(.23,{yaw:-62,pitch:12,d:6.1}); mark(.27);
 mark(.34,{yaw:-62,pitch:12,d:10.2,x:-.9,explode:1}); mark(.43);
-// Distances during the dive are measured from the bore, along the case axis.
-mark(.48,{yaw:-45,pitch:6,d:5.8,x:0,inside:.55});
-mark(.51,{yaw:0,pitch:0,d:4.15,inside:1});
-mark(.59,{d:-.36});
-mark(.65,{hub:1});
-mark(.695,{d:4.15,hub:0});
-mark(.708,{yaw:-50,pitch:6,d:6.4,inside:.25});
-mark(.72,{explode:0,yaw:-16,pitch:4,d:5.6,x:1.25,inside:0});
-mark(.74,{lume:1}); mark(.79);
+// Enter from the open side, level with the case, then follow the middle wheel's arbor.
+mark(.466,{yaw:-50,pitch:5,d:4.2,side:4.6,x:0,inside:.75});
+mark(.481,{yaw:-25,pitch:0,d:3.85,side:1.9,inside:1});
+mark(.50,{yaw:0,d:3.55,side:0});
+mark(.574,{d:.23});
+mark(.602,{d:-.33});
+mark(.628,{d:-.55,hub:1});
+mark(.666,{d:-.88});
+mark(.685,{d:-1.14,lume:.45});
+const exitDepth=-3.35;
+mark(.707,{d:exitDepth,hub:0,lume:1});
+// At this mark the assembled night watch is already visible through the rear ring.
+const nightCut=.71;
+const nightPose={explode:0,yaw:-16,pitch:4,d:6.1,x:1.25,inside:0,hub:0,lume:1};
+mark(nightCut,nightPose);
+mark(.74,{d:5.6}); mark(.79);
 mark(.83,{yaw:-180,pitch:0,d:6.3,x:-1.2,lume:0}); mark(.88,{yaw:-196,pitch:-6});
 mark(.93,{yaw:-330,pitch:8,x:1.25}); mark(1,{yaw:-360,pitch:0,d:9.5,x:0});
 const sampled={}, keys=Object.keys(state);
+const depthSlopes=track.map(([at,pose],i)=>{
+  if(i===0 || i===track.length-1 || at===nightCut || track[i+1][0]===nightCut)return 0;
+  const [a,prev]=track[i-1], [b,next]=track[i+1];
+  const incoming=(pose.d-prev.d)/(at-a), outgoing=(next.d-pose.d)/(b-at);
+  return incoming*outgoing>0 ? 2*incoming*outgoing/(incoming+outgoing) : 0;
+});
 function sample(p) {
   let i=0;
   while(i<track.length-2 && p>track[i+1][0])i++;
   const [a,from]=track[i], [b,to]=track[i+1], t=smooth(a,b,p);
+  if(b===nightCut)return p<b?from:to;
   for(const k of keys)sampled[k]=from[k]+(to[k]-from[k])*t;
+  if(a>=.43 && b<nightCut){
+    // Match axial velocity at each mark so the camera keeps moving through the close-up.
+    const u=clamp((p-a)/(b-a));
+    sampled.d+=(b-a)*u*(1-u)*((1-u)*depthSlopes[i]-u*depthSlopes[i+1]);
+  }
   return sampled;
 }
 
@@ -113,20 +132,31 @@ async function loadSelection() {
   const request=++generation;
   sceneReady=false; inspector?.dispose(); inspector=null;
   download.hidden=false;download.removeAttribute('value');
-  const next=Watch.build({modelId:model.id,glb:model.glb,theme:selection.theme,strap:selection.strap||'leather',
-    renderer,aniso:renderer.capabilities.getMaxAnisotropy(),onProgress(fraction){
+  const options={modelId:model.id,glb:model.glb,theme:selection.theme,strap:selection.strap||'leather',
+    renderer,aniso:renderer.capabilities.getMaxAnisotropy()};
+  const next=Watch.build({...options,onProgress(fraction){
       if(request===generation)download.value=fraction;
     }});
   await next.ready;
   if(request!==generation)return;
   download.hidden=true;
   watch?.root.removeFromParent();
+  nightWatch?.root.removeFromParent();
+  nightWatch=null;
   watch=next;
   watch.setMetal(model.mc,model.pc);
   rig.add(watch.root);
   inspector=createInspector({T,canvas,camera,rig,watch});
   sceneReady=true;
   resize();
+  // The receiving shot shares the cached GLB and textures with the exploded assembly.
+  const destination=Watch.build(options);
+  await destination.ready;
+  if(request!==generation)return;
+  destination.setMetal(model.mc,model.pc);
+  nightWatch=destination;
+  destination.root.visible=false;
+  scene.add(destination.root);
 }
 function unavailable(error) {
   console.warn('ORIEL: using studio photography because the 3D scene is unavailable.',error.message);
@@ -173,9 +203,12 @@ function renderWatch(s,dt,now) {
   const readScale=narrow?1.05:Math.max(1,1.55/wide);
   const macro=s.inside;
   const framing=s.explode*(1-s.inside);
-  let d=s.d*readScale;
+  const lensScale=readScale*(narrow ? 1+(1/narrowAspect-1)*.4 : 1);
+  const nightScale=narrow?Math.max(lensScale,2.85/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2))*wide*nightPose.d)):lensScale;
+  const nightOrigin=exitDepth-nightPose.d*nightScale;
+  const stageZ=progress>=nightCut?nightOrigin:0;
+  let d=s.d*(progress>=nightCut ? lensScale+(nightScale-lensScale)*s.lume : lensScale);
   if(narrow){
-    d*=1+(1/narrowAspect-1)*.4;
     const fitted=7.45/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2))*wide)+.7;
     d+=(Math.max(d,fitted)-d)*framing;
   }else{
@@ -183,28 +216,33 @@ function renderWatch(s,dt,now) {
   }
   const first=1-mix;
   d=d*mix+fit.d*first;
-  const horizontal=narrow?0:s.x-.08*s.explode;
+  const horizontal=narrow?0:s.x-.08*s.explode*(1-macro);
   const vertical=narrow?(s.explode*1.96+.58)*(1-macro):0;
-  rig.position.set(horizontal*mix+fit.x*first,vertical*mix+fit.y*first,0);
-  rig.rotation.set(T.MathUtils.degToRad(s.pitch+turnY),T.MathUtils.degToRad(s.yaw+turnX),
+  rig.position.set(horizontal*mix+fit.x*first,vertical*mix+fit.y*first,stageZ);
+  const freeOrbit=1-smooth(.43,.48,progress)*(1-smooth(.74,.80,progress));
+  rig.rotation.set(T.MathUtils.degToRad(s.pitch+turnY*freeOrbit),T.MathUtils.degToRad(s.yaw+turnX*freeOrbit),
     T.MathUtils.degToRad(8*first),'YXZ');
   watch.update({t:clock,ang:clock*.82,E:s.explode,front:s.front,brace:1-smooth(0,.55,s.explode),lume:s.lume,dark:s.lume,open:smooth(.79,.84,progress)*(1-smooth(.88,.93,progress))});
-  // Widen the gap ahead of the case so the camera can enter behind the dial.
-  for(const key of frontLayers)watch.parts[key].position.z+=4.4*macro;
+  if(macro>0){
+    // Open the corridor while the lens is still outside the diameter of the dial.
+    const gap=5.6*smooth(.43,.466,progress);
+    for(const key of frontLayers)watch.parts[key].position.z+=gap;
+    for(const key of ['case','movement','caseback'])watch.parts[key].rotation.y*=1-macro;
+  }
   rig.updateMatrixWorld(true);
-  camera.position.set(0,0,d);
+  camera.position.set(0,0,d+stageZ);
   aim.set(0,0,-1);
   if(macro>0){
     const body=watch.parts.case;
-    boreAxis.set(0,0,1).transformDirection(body.matrixWorld);
-    flightEye.set(0,0,s.d).applyMatrix4(body.matrixWorld);
+    flightEye.set(s.side,0,s.d);
     if(s.hub>0){
-      watch.anchors.gear.getWorldPosition(gear);
-      gear.addScaledVector(boreAxis,.65);
-      flightEye.lerp(gear,s.hub);
+      body.worldToLocal(watch.anchors.gear.getWorldPosition(gear));
+      flightEye.x+=gear.x*s.hub;
+      flightEye.y+=gear.y*s.hub;
     }
-    camera.position.lerp(flightEye,macro);
-    aim.lerp(boreAxis.negate(),macro);
+    camera.position.lerp(body.localToWorld(flightEye),macro);
+    flightDirection.set(-s.side,0,-Math.max(.1,s.d)).transformDirection(body.matrixWorld);
+    aim.lerp(flightDirection,macro);
   }
   aim.add(camera.position);
   camera.lookAt(aim);camera.updateMatrixWorld();
@@ -221,6 +259,15 @@ function renderWatch(s,dt,now) {
   rimLight.intensity=1.5*(1-.96*s.lume);
   fillLight.intensity=.45*(1-.98*s.lume);
   renderer.toneMappingExposure=.89-.49*s.lume;
+  if(nightWatch){
+    // Both shots briefly coexist. The camera sees the night watch beyond the open caseback.
+    nightWatch.root.visible=progress>=.665 && progress<nightCut;
+    if(nightWatch.root.visible){
+      nightWatch.root.position.set(narrow?0:nightPose.x,narrow ? .58 : 0,nightOrigin);
+      nightWatch.root.rotation.set(T.MathUtils.degToRad(nightPose.pitch),T.MathUtils.degToRad(nightPose.yaw),0,'YXZ');
+      nightWatch.update({t:clock,ang:clock*.82,lume:1,dark:1,brace:1});
+    }
+  }
   pipeline.render(dt,s.lume);
 }
 
@@ -269,7 +316,7 @@ function frame(now){
   clock+=Math.max(0,Math.min(now-previousTime,1000))*.001;
   const target=clamp(scrollY/maxScroll());
   const prev=progress;
-  progress+=(target-progress)*(reduced.matches?1:1-Math.exp(-dt*7));
+  progress+=(target-progress)*(reduced.matches?1:1-Math.exp(-.007*(now-previousTime)));
   if(Math.abs(target-progress)<.0001)progress=target;
   if(!drag && Math.abs(progress-prev)>.00025){turnX*=Math.exp(-dt*10);turnY*=Math.exp(-dt*10);}
   if(sceneReady)renderWatch(sample(progress),dt,now);

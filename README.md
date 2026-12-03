@@ -14,7 +14,7 @@ Open `http://127.0.0.1:8765/` in a browser with WebGL. The collection and shop a
 
 ## Explore the watch
 
-The home page opens on the assembled 3D watch (Aurelia by default). The same model stays on screen throughout the scroll sequence. A studio portrait is used if 3D is unavailable. Scroll to **Anatomy**, or jump there using the section rail or the Movement link. The crystal, bezel, hands, dial, case, movement and caseback separate along the dial axis. Click or tap a part to inspect it. Keyboard users can Tab through the parts and press Enter. Drag to orbit, or use the arrow keys. Use + and − to change magnification. Escape and **Back to anatomy** return to the assembly. Scrolling farther takes the camera toward a wheel in the running train.
+The home page opens on the assembled 3D watch (Aurelia by default). The same model stays on screen throughout the scroll sequence. A studio portrait is used if 3D is unavailable. Scroll to **Anatomy**, or jump there using the section rail or the Movement link. The crystal, bezel, hands, dial, case, movement and caseback separate along the dial axis. Click or tap a part to inspect it. Keyboard users can Tab through the parts and press Enter. Drag to orbit, or use the arrow keys. Use + and − to change magnification. Escape and **Back to anatomy** return to the assembly. Further scrolling carries the camera through the gap behind the dial, down the case axis and through the middle gear. The night view comes into sight beyond the open caseback.
 
 In the shop, choose a view, drag the watch, or select a finish to enter 3D. Side turns the case through 90°. Back exposes the rotor, Anatomy separates the layers, and Lume lowers the lights around the luminous hands and markers. Dial finishes affect the lacquer while preserving the printed and metallic details. The steel option has individual links and the leather strap has a textured surface and lining. The selection is stored locally and carried back to the home page.
 
@@ -48,6 +48,7 @@ Edit `NODE_NAMES` at the top of `watch.js` for different exporter names. Matchin
 - [Draco](https://github.com/google/draco) and [Basis Universal](https://github.com/BinomialLLC/basis_universal) are Apache 2.0 licensed. Their license files are beside the decoders.
 - [Bodoni Moda](https://fontsource.org/fonts/bodoni-moda) and [Manrope](https://fontsource.org/fonts/manrope) are distributed by Fontsource under the SIL Open Font License. See `vendor/fonts/` for the notices.
 - The four bundled GLBs are ORIEL reconstructions derived from the existing product photographs and the original project geometry in commit `7089773`. They include individually named watch parts, hand pivots, gear ratios, strap hinges and material roles. The runtime can rebuild the watch if a download fails.
+- The Aurelia 3D dial uses project-drawn minute divisions, a date aperture and a 1536 px print mask in `assets/materials/dials/aurelia-print.png`. The lettering uses rasterized DejaVu Serif and Sans. [DejaVu font license](https://dejavu-fonts.github.io/License.html)
 - The ORIEL favicon, 3D reconstruction, gear train, procedural metal finishes and lume are project artwork. The internal construction is an interpretation of the first revision’s ORI-01 movement. Original CAD and rear photographs for the photographed watches were not supplied.
 
 ### Studio photography
