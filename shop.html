@@ -4,17 +4,19 @@
 <meta charset="UTF-8">
 <link rel="icon" href="assets/oriel.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ORIEL — Shop · Abyssal 300</title>
+<title>VALDOR — Shop · Regent 42</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="shop-viewer.css">
+<link rel="stylesheet" href="dark.css">
 </head>
 <body class="shop-page">
 
 <header class="nav solid">
-  <a class="logo" href="index.html">ORIEL</a>
+  <a class="logo" href="index.html">VALDOR</a>
   <nav class="tabs">
     <a href="index.html">Experience</a>
     <a href="collection.html">Collection</a>
+    <a href="atelier.html">Atelier</a>
     <a href="#details">Details</a>
     <a href="#specs">Specs</a>
   </nav>
@@ -23,10 +25,10 @@
 
 <main>
   <section class="sh-hero">
-    <div class="sh-stage" id="stage" data-render="photo">
+    <div class="sh-stage" id="stage" data-render="loading">
       <canvas id="shop-canvas" tabindex="0" role="img" aria-label="Watch in 3D. Drag or use the arrow keys to rotate."></canvas>
       <div class="watch-photo" id="portrait" style="--portrait-ratio: .531">
-        <img src="assets/img/abyssal.webp" width="313" height="589" alt="Studio watch portrait">
+        <img src="assets/img/abyssal.webp" width="313" height="589" alt="Studio watch portrait" loading="lazy">
       </div>
       <div class="views" id="views" role="group" aria-label="Watch views">
         <button type="button" class="on" data-v="front" aria-pressed="true">Front</button>
@@ -41,7 +43,7 @@
     <div class="buy">
       <p class="eyebrow">Calibre 01 · Automatic</p>
       <div class="seg models" id="models"></div>
-    <h1 id="mname">Abyssal 300</h1>
+    <h1 id="mname">Regent 42</h1>
      <p class="lead" id="mlead"></p>
 
       <div class="opt">
@@ -94,7 +96,7 @@
 </main>
 
 <footer class="foot">
-  <h2 class="giant">ORIEL</h2>
+  <h2 class="giant">VALDOR</h2>
   <p class="note">Concept project · fictional maison · no real products are sold</p>
 </footer>
 
@@ -114,6 +116,9 @@
 <script type="importmap">
 {"imports":{"three":"./vendor/three/build/three.module.min.js","three/addons/":"./vendor/three/examples/jsm/"}}
 </script>
+<script src="ambient.js" defer></script>
+<script type="module" src="dust-bg.js"></script>
+<script type="module" src="calibre-view.js"></script>
 <script type="module" src="shop.js"></script>
 </body>
 </html>

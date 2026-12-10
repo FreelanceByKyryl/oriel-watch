@@ -4,7 +4,9 @@ const MODELS = new Set(['abyssal', 'aurelia', 'nocturne', 'sylva']);
 const FINISHES = {blue: '#254d82', black: '#38383b', green: '#296447', champagne: '#d8b26b'};
 
 export function loadDialSurface(T, modelId, aniso) {
-  const name = MODELS.has(modelId) ? modelId : 'sylva';
+  // Built-in calibres draw their own dial, so they take no photographic surface.
+  if (!MODELS.has(modelId)) return Promise.resolve(null);
+  const name = modelId;
   if (!surfaces.has(name)) {
     const loader = new T.TextureLoader();
     const base = new URL('./assets/materials/dials/' + name, import.meta.url).href;

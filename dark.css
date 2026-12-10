@@ -1,0 +1,227 @@
+/* VALDOR — dark maison theme. Loaded last so it replaces the earlier light studio styling. */
+:root{--bg:#050507;--gold:#d8b46a;--paper:#efe9dd;--mut:rgba(239,233,221,.62);--line:rgba(239,233,221,.14)}
+html,body{background:#000}
+.home,.shop-page,.col,.atelier{background:#000;color:var(--paper);--mut:rgba(239,233,221,.62);--gold:#d8b46a;--line:rgba(239,233,221,.14)}
+.home::before,.shop-page::before,.col::before,.atelier::before{background:radial-gradient(90% 70% at 50% 40%,#0c0c0e 0%,#040405 56%,#000 100%)}
+
+/* Living light: a soft gold glow follows the pointer (or rests at the top on touch screens). */
+body::after{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(520px circle at var(--mx,50%) var(--my,22%),rgba(216,180,106,.11),transparent 62%);
+  transition:background-position .4s}
+.home:not(.intro-done)::after{opacity:0}
+
+/* ---------- navigation ---------- */
+.home .nav.solid,.shop-page .nav.solid,.col .nav{background:rgba(7,6,5,.72);color:var(--paper);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid rgba(239,233,221,.06)}
+.col .pill,.home .pill,.shop-page .pill{border-color:rgba(239,233,221,.24)}
+.col .pill:hover,.home .pill:hover,.shop-page .pill:hover{border-color:var(--gold);background:rgba(216,180,106,.08)}
+
+/* ---------- home ---------- */
+.home .studio-cover{background:transparent;color:var(--paper)}
+.studio-cover span{color:rgba(216,180,106,.075)}
+.home .panel p:not(.eyebrow),.home .lab small,.home .hint{color:var(--mut)}
+.home .panel .in{text-shadow:0 2px 24px rgba(0,0,0,.7)}
+.home .panel:not(.hero) .in{background:none}
+.home .rail i{background:var(--paper)}
+.home .rail button.on i{background:var(--gold)}
+.hint::after{background:var(--paper)}
+.watch-photo{filter:brightness(var(--photo-light,1)) drop-shadow(0 28px 28px #000b) drop-shadow(0 0 40px rgba(216,180,106,.12))}
+@media(max-width:900px){
+  .home .panel:not(.hero) .in{background:linear-gradient(transparent,rgba(5,5,7,.85) 24%)}
+  .in-studio .panel.hero .in{background:none}
+}
+.lab b{color:var(--paper);text-shadow:0 2px 16px #000}
+.lab::after{opacity:.7}
+.part-label:focus-visible{background:#15110c;color:var(--paper)}
+
+/* ---------- collection ---------- */
+.col{--mut:rgba(239,233,221,.58);--gold:#d8b46a;--line:rgba(239,233,221,.13)}
+.col main{max-width:1640px;margin:0 auto}
+.col .foot{background:#050507}
+.col .col-head h1{color:var(--paper)}
+.col .col-head h1 em{color:var(--gold)}
+.col .photo,.col .card .photo{background:radial-gradient(ellipse at 50% 34%,#2a2318 0%,#100d0a 62%,#070605 100%);
+  border:1px solid rgba(216,180,106,.12);border-radius:20px;overflow:hidden;
+  transition:transform .7s var(--out),border-color .5s,box-shadow .7s var(--out),clip-path .95s var(--out)}
+.col .photo::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:radial-gradient(circle at var(--px,50%) var(--py,30%),rgba(255,236,190,.13),transparent 52%);opacity:0;transition:opacity .5s}
+.col .card .photo img{object-fit:contain;padding:4% 3%;filter:drop-shadow(0 26px 22px rgba(0,0,0,.65));
+  transition:opacity .65s ease,transform .9s var(--out)}
+.col .card h3{color:var(--paper)}
+.col .card small{color:var(--mut)}
+.col .card b{color:var(--gold)}
+@media(hover:hover) and (pointer:fine){
+  .col .card:hover .photo{transform:translateY(-8px);border-color:rgba(216,180,106,.5);
+    box-shadow:0 34px 70px -30px rgba(0,0,0,.9),0 0 50px -12px rgba(216,180,106,.28)}
+  .col .card:hover .photo::after{opacity:1}
+  .col .card:hover .photo img{transform:scale(1.045) translateY(-1.5%)}
+  .col .card:hover .go{color:var(--gold);letter-spacing:.24em}
+}
+.col .card .go{transition:letter-spacing .5s var(--out),color .3s}
+.card.reveal{opacity:0;transform:translateY(46px);transition:opacity .9s var(--out),transform .9s var(--out)}
+.card.reveal.in{opacity:1;transform:none}
+.card.reveal.in:nth-child(4n+2){transition-delay:.08s}
+.card.reveal.in:nth-child(4n+3){transition-delay:.16s}
+.card.reveal.in:nth-child(4n){transition-delay:.24s}
+
+/* ---------- shop ---------- */
+.shop-page .sh-feats,.shop-page .sh-spec,.shop-page .foot{background:#050507;color:var(--paper)}
+.shop-page .buy{background:linear-gradient(90deg,transparent,rgba(5,5,7,.72) 18%)}
+.shop-page .lead,.shop-page .perks,.shop-page .price small{color:var(--mut)}
+.shop-page .lbl{color:var(--mut)}
+.shop-page .lbl b{color:var(--paper)}
+.shop-page .view-note{color:rgba(239,233,221,.5)}
+.shop-page #shop-canvas:focus-visible{outline-color:var(--gold)}
+.shop-page .sh-stage{background:radial-gradient(ellipse 62% 54% at 50% 46%,rgba(216,180,106,.13),rgba(12,10,8,.0) 70%)}
+.sh-stage::before{display:block!important;content:"";position:absolute;left:50%;bottom:17%;width:56%;height:9%;z-index:0;
+  top:auto;transform:translateX(-50%);background:radial-gradient(ellipse,rgba(216,180,106,.3),transparent 70%);filter:blur(16px);
+  opacity:.8;animation:floorPulse 5s ease-in-out infinite}
+@keyframes floorPulse{50%{opacity:.45;transform:translateX(-50%) scaleX(.9)}}
+.shop-page .views{background:rgba(14,12,10,.7);border-color:rgba(239,233,221,.16)}
+.shop-page .views button{color:rgba(239,233,221,.75)}
+.shop-page .views button.on{color:#1a1208}
+.shop-page .seg button{border-color:rgba(239,233,221,.18)}
+.shop-page .seg button:hover{border-color:rgba(216,180,106,.6);transform:translateY(-1px)}
+.shop-page .seg button.on{border-color:var(--gold);background:rgba(216,180,106,.14);color:var(--paper)}
+.shop-page .seg button{transition:border-color .3s,background .3s,transform .3s}
+.shop-page .buy h1{color:var(--paper)}
+.shop-page .buy>*{animation:buyRise 1s var(--out) both}
+.shop-page .buy>:nth-child(2){animation-delay:.06s}.shop-page .buy>:nth-child(3){animation-delay:.12s}
+.shop-page .buy>:nth-child(4){animation-delay:.18s}.shop-page .buy>:nth-child(5){animation-delay:.24s}
+.shop-page .buy>:nth-child(6){animation-delay:.3s}.shop-page .buy>:nth-child(7){animation-delay:.36s}
+.shop-page .buy>:nth-child(8){animation-delay:.42s}.shop-page .buy>:nth-child(9){animation-delay:.48s}
+@keyframes buyRise{from{opacity:0;transform:translateY(30px)}}
+.shop-page .btn.solid{box-shadow:0 0 0 0 rgba(216,180,106,.5);animation:btnGlow 3.4s ease-in-out infinite}
+@keyframes btnGlow{50%{box-shadow:0 0 38px -4px rgba(216,180,106,.45)}}
+.shop-page .btn.solid:hover{animation:none}
+
+.atelier{background:#07070a;color:var(--paper)}
+.atelier .eyebrow{color:var(--gold)}
+.atelier img{border-radius:16px;filter:saturate(.9) brightness(.9)}
+.part-list details{border-top-color:var(--line)}
+.part-list details:last-child{border-bottom-color:var(--line)}
+.part-list p{color:var(--mut)}
+.strap-note{color:var(--mut)}
+
+@media(prefers-reduced-motion:reduce){
+  .shop-page .buy>*,.sh-stage::before,.shop-page .btn.solid{animation:none!important}
+  .card.reveal{opacity:1;transform:none}
+}
+@media(max-width:900px){
+  .shop-page .buy{background:none}
+  .sh-stage::before{bottom:20%;width:70%}
+  .col .cards{gap:22px}
+}
+
+/* ---------- part inspector (home, anatomy close-up) ---------- */
+.part-inspector{border:1px solid rgba(216,180,106,.28);background:rgba(12,10,8,.78);color:var(--paper);
+  border-radius:18px;backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);
+  box-shadow:0 30px 80px -24px #000,0 0 0 1px rgba(255,255,255,.03) inset;animation:inspIn .6s var(--out) both}
+@keyframes inspIn{from{opacity:0;transform:translateY(24px) scale(.97)}}
+.part-inspector h2{color:var(--paper)}
+.part-description{color:var(--mut)}
+.part-inspector button{color:var(--paper);border:1px solid rgba(239,233,221,.22);background:rgba(239,233,221,.05);
+  transition:background .3s,border-color .3s,transform .3s}
+.part-inspector button:hover{border-color:var(--gold);background:rgba(216,180,106,.14)}
+.part-inspector button:focus-visible{outline:2px solid var(--gold)}
+.part-inspector-tools span{color:rgba(239,233,221,.5)}
+
+#dust-bg{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.tabs a[aria-current]{opacity:1;color:var(--gold)}
+
+.atelier-title .calibre-canvas{display:block;width:100%;height:clamp(300px,34vw,460px);border-radius:18px;
+  background:radial-gradient(ellipse 70% 70% at 50% 50%,#1b1610 0%,#0a0908 75%);border:1px solid rgba(216,180,106,.14)}
+
+.home .numeral{display:inline-block;font:400 clamp(56px,7vw,130px)/.95 var(--serif);letter-spacing:-.02em;margin-bottom:.12em;
+  background:linear-gradient(180deg,#f4f8ff 0%,#9fb3cc 60%,#5d6e86 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* Home: deep navy studio (after the Royal Oak reference) instead of the warm brown. */
+.home{background:#000}
+.home::before{background:radial-gradient(90% 70% at 62% 42%,#0c0c0e 0%,#040405 55%,#000 100%)}
+.home .studio-cover span{color:rgba(150,178,230,.07)}
+
+/* ---------- Home polish ---------- */
+.home .studio-cover{display:none}
+.home .pct{display:none!important}
+
+/* Panel typography */
+.home .panel .eyebrow{display:flex;align-items:center;gap:14px;color:#d8b46a;letter-spacing:.36em}
+.home .panel .eyebrow::before{content:"";width:42px;height:1px;background:linear-gradient(90deg,transparent,#d8b46a);transform-origin:left;animation:eyeLine 1.2s cubic-bezier(.2,.8,.2,1) both}
+.home .panel.c .eyebrow,.home .panel.hero .eyebrow{justify-content:flex-start}
+@keyframes eyeLine{from{transform:scaleX(0)}}
+.home .panel h2{background:linear-gradient(180deg,#fbf8f1 20%,#a9b7d1 105%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  letter-spacing:-.02em;text-shadow:none;filter:drop-shadow(0 6px 30px rgba(3,8,20,.65))}
+.home .panel h2 em,.home .panel h1 em{-webkit-text-fill-color:#d8b46a;color:#d8b46a;background:none}
+.home .panel .numeral{filter:none}
+.home .panel p:not(.eyebrow){font-size:clamp(14px,1.15vw,17px);line-height:1.7;max-width:34em;color:rgba(222,230,245,.72)}
+.home .panel .mini li,.home .panel .spec li{border-top:1px solid rgba(160,185,235,.18);padding-top:10px}
+
+/* Call to action */
+.cta{position:relative;display:inline-flex;align-items:center;gap:18px;padding:20px 30px 20px 38px;border-radius:999px;color:#10151f;overflow:hidden;
+  font:600 12px var(--sans);letter-spacing:.26em;text-transform:uppercase;
+  background:linear-gradient(120deg,#f4e3b4 0%,#d8b46a 45%,#f0d79a 100%);box-shadow:0 18px 50px -12px rgba(216,180,106,.55),inset 0 1px 0 #fff8;
+  transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .5s}
+.cta::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#fff9 50%,transparent 70%);transform:translateX(-120%);animation:ctaSheen 3.6s ease-in-out infinite}
+@keyframes ctaSheen{0%,55%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+.cta span{position:relative;z-index:1}
+/* On click the button is flooded with ink from left to right while the curtain falls */
+.cta::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0b0d12,#1b1f2a);transform:scaleX(0);transform-origin:left}
+.cta.fill::after{transform:scaleX(1);transition:transform .6s cubic-bezier(.65,0,.35,1)}
+.cta.fill span{color:#f4e3b4;transition:color .3s .2s}
+.cta i{position:relative;z-index:1;width:38px;height:38px;border-radius:50%;background:#10151f;display:grid;place-items:center;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.cta i::after{content:"";width:9px;height:9px;border-top:1.5px solid #f4e3b4;border-right:1.5px solid #f4e3b4;transform:rotate(45deg) translate(-1px,1px)}
+.cta:hover{transform:translateY(-3px);box-shadow:0 26px 60px -12px rgba(216,180,106,.7),inset 0 1px 0 #fff8}
+.cta:hover i{transform:translateX(6px)}
+.cta.fill i{background:#d8b46a;transition:background .3s .2s}
+.cta.fill i::after{border-color:#10151f}
+@media (prefers-reduced-motion:reduce){.cta::before,.home .panel .eyebrow::before{animation:none}}
+
+@media (min-width:701px){.home .panel.c{justify-content:flex-start;text-align:left}.home .panel.c .in{justify-items:start}}
+.curtain[data-tone=brown]{background:radial-gradient(90% 70% at 60% 45%,#2a2015 0%,#14100a 55%,#070605 100%)}
+.curtain[data-tone=brown] canvas{filter:sepia(1) saturate(1.4) brightness(1.05)}
+
+/* Auto tour control */
+.tour{position:fixed;left:4vw;bottom:clamp(18px,4vh,36px);z-index:60;display:inline-flex;align-items:center;gap:12px;padding:10px 18px 10px 12px;border-radius:999px;
+  background:rgba(10,16,30,.55);border:1px solid rgba(190,205,235,.22);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);cursor:pointer;
+  font:500 10px var(--sans);letter-spacing:.24em;text-transform:uppercase;color:#e8edf8;transition:border-color .3s,background .3s}
+.tour:hover{border-color:#d8b46a;background:rgba(216,180,106,.1)}
+.tour i{position:relative;width:26px;height:26px;border-radius:50%;background:#d8b46a}
+.tour i::before{content:"";position:absolute;left:10px;top:7.5px;border-left:9px solid #10151f;border-top:5.5px solid transparent;border-bottom:5.5px solid transparent}
+.tour[data-on="1"] i::before{left:8.5px;top:8px;width:9px;height:10px;border:0;border-left:3px solid #10151f;border-right:3px solid #10151f}
+@media (max-width:700px){.tour{bottom:14px}}
+.tour{display:none!important}
+.curtain,.curtain[data-tone=blue],.curtain[data-tone=brown]{background:radial-gradient(90% 70% at 60% 45%,#101012 0%,#050506 55%,#000 100%)}
+.curtain[data-tone=brown] canvas{filter:none}
+/* Page transition: a clean black curtain with a silver hairline on its leading edge and the maison name */
+.curtain,.curtain[data-tone=blue],.curtain[data-tone=brown]{background:#000}
+.curtain::before{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;
+  background:linear-gradient(90deg,transparent,#9fb0c8 22%,#fff 50%,#9fb0c8 78%,transparent);box-shadow:0 0 26px 3px rgba(190,210,245,.45)}
+.curtain .cw{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;
+  font:400 clamp(22px,3vw,40px) var(--serif);letter-spacing:.7em;text-indent:.7em;color:#efe8d8;animation:cwOut .45s ease both}
+.curtain.go .cw{animation:cwIn .5s cubic-bezier(.2,.8,.2,1) .12s both}
+@keyframes cwIn{from{opacity:0;letter-spacing:1.1em}to{opacity:1;letter-spacing:.7em}}
+@keyframes cwOut{from{opacity:1}to{opacity:0}}
+
+/* Collection cards: tilt towards the cursor with a glass glare */
+@media (hover:hover) and (pointer:fine){
+  .col .card .photo{transition:transform .5s cubic-bezier(.2,.8,.2,1),border-color .4s,box-shadow .4s;will-change:transform}
+  .col .card:hover .photo{transform:perspective(900px) translateY(-8px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+  .col .card .photo::before{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .4s;
+    background:radial-gradient(circle at var(--gx,50%) var(--gy,30%),rgba(255,255,255,.2),transparent 45%);mix-blend-mode:screen}
+  .col .card:hover .photo::before{opacity:1}
+}
+
+/* Home typography: light geometric sans headlines with a serif-italic accent */
+.home .panel h1,.home .panel h2{font-family:var(--sans);font-weight:300;letter-spacing:-.03em}
+.home .panel h1{font-size:clamp(44px,6.8vw,112px);line-height:1}
+.home .panel:not(.anatomy-panel) h2{font-size:clamp(32px,4.3vw,66px);line-height:1.04}
+.home .panel h1 em,.home .panel h2 em{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:-.01em}
+
+/* Specifications: the camera visits each one in turn */
+.home .spec li{opacity:.38;transition:opacity .6s ease,border-color .6s ease}
+.home .spec li.on{opacity:1;border-top-color:rgba(216,180,106,.6)}
+
+/* Headlines drawn by particles (home.js): the real text stays for screen readers and search, but is not painted. */
+.home .panel.ptx :is(h1,h2),.home .panel.ptx :is(h1,h2) *{color:transparent!important;-webkit-text-fill-color:transparent}
+.home .panel.ptx :is(h1,h2){background:none!important;text-shadow:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important}
+.ptx-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:11}

@@ -12,8 +12,9 @@
 }
 .shop-page #shop-canvas:active { cursor: grabbing; }
 .shop-page #shop-canvas:focus-visible { outline: 2px solid #816932; outline-offset: -4px; }
-.shop-page #portrait { pointer-events: none; transition: opacity .24s ease; }
-.shop-page #stage[data-render="mesh"] #portrait { opacity: 0; }
+/* Only the 3D model is shown; the photograph is a fallback when WebGL is unavailable. */
+.shop-page #portrait { pointer-events: none; display: none; }
+.shop-page #stage[data-render="fallback"] #portrait { display: block; }
 .shop-page #stage[data-render="mesh"] #shop-canvas { opacity: 1; }
 .shop-page #stage { isolation: isolate; transition: background-color .65s ease; }
 .shop-page #stage[data-render="mesh"][data-view="lume"] { background-color: #151a1c; }

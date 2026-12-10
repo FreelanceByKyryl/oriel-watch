@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" href="assets/oriel.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VALDOR — The Atelier</title>
+<meta name="description" content="Inside the VALDOR atelier: how a Calibre 01 watch is designed, machined, assembled and tested.">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="dark.css">
+<link rel="stylesheet" href="atelier.css">
+</head>
+<body class="col atelier-page">
+<header class="nav solid">
+  <a class="logo" href="index.html">VALDOR</a>
+  <nav class="tabs"><a href="index.html">Experience</a><a href="collection.html">Collection</a><a href="atelier.html" aria-current="page">Atelier</a></nav>
+  <a class="pill" href="shop.html">Shop</a>
+</header>
+
+<main>
+  <section class="at-hero">
+    <p class="eyebrow rise">The Atelier</p>
+    <h1 class="split" data-split>Time, made<br><em>by hand.</em></h1>
+    <p class="lead rise">Every VALDOR watch is shaped, assembled and tested in one room, by the same few hands. Scroll to watch one come apart, and back together.</p>
+    <a class="scroll-cue rise" href="#craft" aria-label="Scroll to the craft">Scroll</a>
+  </section>
+
+  <div class="marquee" aria-hidden="true">
+    <div class="track"><span>Sapphire crystal</span><span>18k rose gold</span><span>Super-LumiNova</span><span>Côtes de Genève</span><span>Blued steel</span><span>Calibre ORI-01</span>
+      <span>Sapphire crystal</span><span>18k rose gold</span><span>Super-LumiNova</span><span>Côtes de Genève</span><span>Blued steel</span><span>Calibre ORI-01</span></div>
+  </div>
+
+  <!-- Scroll-driven 3D: the watch opens as the section scrolls past. -->
+  <section class="craft" id="craft">
+    <div class="craft-stage">
+      <canvas id="craft-canvas" aria-label="A watch separating into its parts as you scroll"></canvas>
+      <div class="craft-copy">
+        <p class="eyebrow" data-step="0">01 — Whole</p>
+        <h2 data-title>One watch.</h2>
+        <p data-text>Seven layers, held in a single case. From the front, a calm face.</p>
+      </div>
+      <ol class="craft-steps" aria-hidden="true"><li class="on"></li><li></li><li></li><li></li></ol>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="stat"><b data-count="312">0</b><span>components in Calibre 01</span></div>
+    <div class="stat"><b data-count="1184">0</b><span>hours of assembly and tests</span></div>
+    <div class="stat"><b data-count="28800">0</b><span>beats every hour</span></div>
+    <div class="stat"><b data-count="72">0</b><span>hours of power reserve</span></div>
+  </section>
+
+  <section class="process">
+    <div class="process-head">
+      <p class="eyebrow">How it is made</p>
+      <h2>Five rooms.<br><em>One signature.</em></h2>
+    </div>
+    <ol class="steps">
+      <li class="reveal"><span>01</span><h3>Design</h3><p>Every case starts as a drawing on paper. Proportions are tested against a real wrist before a single piece of steel is cut.</p></li>
+      <li class="reveal"><span>02</span><h3>Machining</h3><p>Cases and bridges are cut and then polished by hand. Bevels are finished under a loupe until the light runs clean along each edge.</p></li>
+      <li class="reveal"><span>03</span><h3>Assembly</h3><p>Three hundred and twelve parts go in by hand, one at a time. A watchmaker needs about a month to close one movement.</p></li>
+      <li class="reveal"><span>04</span><h3>Lume</h3><p>Super-LumiNova is applied in nine layers. It charges in daylight and glows through the night.</p></li>
+      <li class="reveal"><span>05</span><h3>Testing</h3><p>Each watch runs for twenty-one days in six positions. Only the ones that keep time are cased and signed.</p></li>
+    </ol>
+  </section>
+
+  <section class="visit">
+    <div class="visit-copy reveal">
+      <p class="eyebrow">Private viewing</p>
+      <h2>See it on<br>your wrist.</h2>
+      <p>Leave your details and our atelier will arrange a viewing of any model in the collection.</p>
+    </div>
+    <form class="visit-form reveal" id="visit" novalidate>
+      <label>Your name<input name="name" autocomplete="name" placeholder="Name" required></label>
+      <label>Email<input name="email" type="email" autocomplete="email" placeholder="you@example.com" required></label>
+      <label>Watch<select name="watch" id="visit-watch"></select></label>
+      <button class="btn solid full" type="submit">Request a viewing</button>
+      <p class="form-note">Concept project. Nothing is sent or stored.</p>
+    </form>
+  </section>
+</main>
+
+<footer class="foot">
+  <h2 class="giant">VALDOR</h2>
+  <p class="note">Concept project · fictional maison · no real products are sold</p>
+</footer>
+<div class="toast" id="toast"></div>
+
+<script src="assets.js"></script>
+<script src="models.js"></script>
+<script type="importmap">
+{"imports":{"three":"./vendor/three/build/three.module.min.js","three/addons/":"./vendor/three/examples/jsm/"}}
+</script>
+<script src="ambient.js" defer></script>
+<script type="module" src="dust-bg.js"></script>
+<script type="module" src="atelier.js"></script>
+</body>
+</html>

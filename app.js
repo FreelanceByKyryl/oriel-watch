@@ -1,4 +1,4 @@
-import {T, Watch} from './watch.js';
+import {T, Watch, scatterParts} from './watch.js';
 import {readPortrait, updatePortrait} from './portrait.js';
 import {createInspector} from './home-inspector.js';
 
@@ -194,6 +194,16 @@ function init() {
 addEventListener('resize',resize);
 addEventListener('pageshow',()=>loadSelection().catch(unavailable));
 
+let scattered=false;
+function applyScatter(s,narrow) {
+  const amount=reduced.matches?0:s.explode*(1-smooth(0,.55,s.inside));
+  if(amount<.001){
+    if(!scattered)return;
+    scattered=false;
+  }else scattered=true;
+  scatterParts(watch.parts,amount,clock,narrow?.62:Math.min(1,.5+camera.aspect*.28));
+}
+
 function renderWatch(s,dt,now) {
   const narrow=compact.matches, mix=smooth(.06,.16,progress);
   const blend=1-smooth(.055,.137,progress);
@@ -223,6 +233,7 @@ function renderWatch(s,dt,now) {
   rig.rotation.set(T.MathUtils.degToRad(s.pitch+turnY*freeOrbit),T.MathUtils.degToRad(s.yaw+turnX*freeOrbit),
     T.MathUtils.degToRad(8*first),'YXZ');
   watch.update({t:clock,ang:clock*.82,E:s.explode,front:s.front,brace:1-smooth(0,.55,s.explode),lume:s.lume,dark:s.lume,open:smooth(.79,.84,progress)*(1-smooth(.88,.93,progress))});
+  applyScatter(s,narrow);
   if(macro>0){
     // Open the corridor while the lens is still outside the diameter of the dial.
     const gap=5.6*smooth(.43,.466,progress);

@@ -1,6 +1,6 @@
-/* ORIEL's photographic calibre and optional artist-supplied GLB assemblies. */
+/* VALDOR's photographic calibre and optional artist-supplied GLB assemblies. */
 import * as T from 'three';
-import {buildStraps, finishBracelet, loadStrapSurface} from './straps.js';
+import {buildStraps, finishBracelet, loadStrapSurface, STRAP_TUCK} from './straps.js';
 import {loadDialSurface, makeDialMaterial, mountDressIndices} from './dial-surface.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
@@ -112,6 +112,9 @@ function fitBatons(plots,modelId){
   });
 }
 
+// Night view: the hands run in time-lapse (about 3 minutes of watch time per second) so the lume visibly travels.
+let WARP=0,WARP_AT=performance.now();
+function clockNow(lume){const n=performance.now();WARP+=lume*Math.min(.1,(n-WARP_AT)/1000)*180;WARP_AT=n;return new Date(Date.now()+WARP*1000)}
 // A polished ridge separates the two planes of a dress hand all the way to its point.
 function handBlade(length,width){
   const vertices=[0,-.078,0,-width,.105,0,0,length,0,width,.105,0,0,.085,.023];
@@ -148,7 +151,15 @@ const THEMES={
   blue:{d:['#2a63b5','#123a78','#06142e'],tx:'#f3f6fb',bz:['#1b4b94','#0b2656'],bn:'#ffffff'},
   black:{d:['#3b3b3f','#18181b','#050506'],tx:'#f1f1f1',bz:['#2b2b2f','#0a0a0b'],bn:'#f1f1f1'},
   green:{d:['#2f8a62','#14513a','#052217'],tx:'#f4f1e6',bz:['#1f6b4a','#0a3626'],bn:'#f2efe0'},
-  champagne:{d:['#f4e7c2','#d3b676','#8f7440'],tx:'#2a1d08',bz:['#8a6a2a','#4e3612'],bn:'#f6e8bd'}
+  champagne:{d:['#f4e7c2','#d3b676','#8f7440'],tx:'#2a1d08',bz:['#8a6a2a','#4e3612'],bn:'#f6e8bd'},
+  ocean:{d:['#3b84cf','#14498c','#061a3a'],tx:'#f3f6fb',bz:['#1b4b94','#0b2656'],bn:'#ffffff'},
+  ivory:{d:['#fbf5e4','#e4d7b3','#b9a778'],tx:'#2a1d08',bz:['#8a6a2a','#4e3612'],bn:'#f6e8bd'},
+  carbon:{d:['#3a3a40','#1a1a1e','#050506'],tx:'#e8e8ea',bz:['#2b2b2f','#0a0a0b'],bn:'#f1f1f1'},
+  forest:{d:['#3f8a62','#1b5a3f','#06241a'],tx:'#f4f1e6',bz:['#1f6b4a','#0a3626'],bn:'#f2efe0'},
+  blush:{d:['#f8e6de','#e3bfb2','#b98a7e'],tx:'#3a2420',bz:['#8a6a2a','#4e3612'],bn:'#f6e8bd'},
+  tapis:{d:['#3a6fae','#1a3f78','#07183a'],tx:'#f3f6fb',bz:['#c9ced6','#8d949e'],bn:'#ffffff',grid:true},
+  panda:{d:['#f6f6f3','#e2e2dd','#b8b8b2'],tx:'#151515',bz:['#26262a','#0a0a0b'],bn:'#181818',subs:true,sub:'#1b1b1f'},
+  burgundy:{d:['#9a2e42','#5c1626','#1f060c'],tx:'#f6ecec',bz:['#5c1626','#2a0a12'],bn:'#f6ecec'}
 };
 
 function dialTex(th){
@@ -161,6 +172,18 @@ function dialTex(th){
       const a=Math.random()*TAU;
       g.fillStyle=Math.random()<.5?'rgba(255,255,255,'+(.015+Math.random()*.05)+')':'rgba(0,0,0,'+(.02+Math.random()*.07)+')';
       g.beginPath();g.moveTo(c,c);g.arc(c,c,R*1.42,a,a+.006+Math.random()*.01);g.closePath();g.fill();
+    }
+    if(th.grid){
+      const cell=R/17;
+      g.save();g.beginPath();g.arc(c,c,R*.98,0,TAU);g.clip();
+      for(let x=-c;x<w+c;x+=cell){
+        for(let y=-c;y<h+c;y+=cell){
+          const gx=g.createLinearGradient(x,y,x+cell,y+cell);
+          gx.addColorStop(0,'rgba(255,255,255,.16)');gx.addColorStop(.5,'rgba(0,0,0,0)');gx.addColorStop(1,'rgba(0,0,0,.28)');
+          g.fillStyle=gx;g.fillRect(x+cell*.06,y+cell*.06,cell*.88,cell*.88);
+        }
+      }
+      g.restore();
     }
     if(g.createConicGradient){
       const cg=g.createConicGradient(.5,c,c);
@@ -176,14 +199,37 @@ function dialTex(th){
     g.globalAlpha=1;
     g.fillStyle=th.tx;g.textAlign='center';g.textBaseline='middle';
     const ls=v=>{if('letterSpacing' in g)g.letterSpacing=v};
-    ls('14px');g.font='500 92px "Bodoni Moda",Georgia,serif';g.fillText('ORIEL',c,c-.3*K);
+    ls('14px');g.font='500 92px "Bodoni Moda",Georgia,serif';g.fillText('VALDOR',c,c-.3*K);
+    if(th.subs){
+      // Three recessed chronograph counters: running seconds, 30-minute and 12-hour totalisers.
+      ls('6px');g.font='500 30px Manrope,Arial,sans-serif';g.fillStyle=th.tx;g.fillText('CHRONOGRAPH',c,c-.17*K);ls('0px');
+      const counter=(ox,oy,ticks,step,labels,hand)=>{
+        const x=c+ox*K,y=c+oy*K,r=.2*K;
+        const ring=g.createRadialGradient(x-r*.3,y-r*.3,r*.1,x,y,r);
+        ring.addColorStop(0,'#2e2e33');ring.addColorStop(1,th.sub);
+        g.fillStyle=ring;g.beginPath();g.arc(x,y,r,0,TAU);g.fill();
+        g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=5;g.beginPath();g.arc(x,y,r,0,TAU);g.stroke();
+        g.strokeStyle='#f3f3ef';
+        for(let i=0;i<ticks;i++){
+          const a=i*TAU/ticks,big=i%step===0;
+          g.lineWidth=big?5:3;g.beginPath();
+          g.moveTo(x+Math.sin(a)*r*(big?.74:.82),y-Math.cos(a)*r*(big?.74:.82));
+          g.lineTo(x+Math.sin(a)*r*.93,y-Math.cos(a)*r*.93);g.stroke();
+        }
+        g.fillStyle='#f3f3ef';g.font='500 28px Manrope,Arial,sans-serif';
+        labels.forEach(([txt,a])=>g.fillText(txt,x+Math.sin(a)*r*.52,y-Math.cos(a)*r*.52));
+        g.strokeStyle='#f3f3ef';g.lineWidth=6;g.beginPath();g.moveTo(x,y);
+        g.lineTo(x+Math.sin(hand)*r*.8,y-Math.cos(hand)*r*.8);g.stroke();
+        g.beginPath();g.arc(x,y,9,0,TAU);g.fillStyle='#f3f3ef';g.fill();
+      };
+      counter(-.42,0,60,5,[['20',PI/2],['40',PI*1.5],['60',0],['30',PI]],0);
+      counter(.42,0,30,5,[['10',PI/2],['20',PI*1.5],['30',PI]],0);
+      counter(0,.42,24,6,[['6',PI],['12',0]],0);
+      return;
+    }
     ls('9px');g.font='500 40px Manrope,Arial,sans-serif';g.fillText('AUTOMATIC',c,c+.29*K);
     g.globalAlpha=.7;g.font='500 34px Manrope,Arial,sans-serif';g.fillText('300 m / 1000 ft',c,c+.37*K);g.globalAlpha=1;
     ls('0px');
-    const dx=c+.5*K,dy=c;
-    g.fillStyle='#111';g.fillRect(dx-.095*K,dy-.065*K,.19*K,.13*K);
-    g.fillStyle='#f7f4ea';g.fillRect(dx-.088*K,dy-.058*K,.176*K,.116*K);
-    g.fillStyle='#111';g.font='500 120px Manrope,Arial,sans-serif';g.fillText(String(new Date().getDate()),dx,dy+6);
   });
 }
 
@@ -195,7 +241,7 @@ function backTex(){
     g.fillStyle=gr;g.fillRect(0,0,w,h);
     g.strokeStyle='rgba(60,66,74,.5)';g.lineWidth=3;
     [.78,.86,.97].forEach(f=>{g.beginPath();g.arc(c,c,R*f,0,TAU);g.stroke()});
-    const txt='ORIEL  ·  MAISON  ·  CALIBRE 01  ·  AUTOMATIC  ·  300 M / 1000 FT  ·  SAPPHIRE CRYSTAL  ·  ';
+    const txt='VALDOR  ·  MAISON  ·  CALIBRE 01  ·  AUTOMATIC  ·  300 M / 1000 FT  ·  SAPPHIRE CRYSTAL  ·  ';
     g.fillStyle='#3a4048';g.font='600 58px Manrope,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';
     const rr=R*.915,n=txt.length;
     for(let i=0;i<n;i++){
@@ -317,7 +363,7 @@ function buildCalibre(opts){
   const ccap=new T.Mesh(new T.CylinderGeometry(.1,.1,.02,32),polish);
   ccap.rotation.z=PI/2;ccap.position.set(1.16,0,-.03);caseG.add(ccap);
   // Chronograph pushers and a winding crown are separate solids on the case flank.
-  if(opts.modelId==='sylva'||opts.modelId==='nocturne'){
+  if(['sylva','nocturne','tempest','rally'].includes(opts.modelId)){
     for(const sign of [-1,1]){
       const pusher=new T.Group();
       pusher.rotation.z=sign*.52;
@@ -335,9 +381,23 @@ function buildCalibre(opts){
   // The dress watches have a narrow rolled bezel that follows the perimeter of the dial.
   const bezelG=new T.Group();
   const bzMat=reg(new T.MeshStandardMaterial({metalness:1,roughness:.17,side:DS}));
-  bezelG.add(lathe([[.875,.12],[.96,.12],[.993,.145],[.995,.188],[.983,.211],
-                    [.95,.234],[.918,.245],[.895,.239],[.877,.215],[.875,.12]],bzMat,192));
-  bezelG.add(lathe([[.889,.218],[.9,.225],[.91,.238],[.899,.24],[.889,.218]],polish,192));
+  if(opts.modelId==='octant'){
+    // Integrated-bracelet sport watch: an eight-sided bezel held by eight screws.
+    const oct=new T.Shape(),Ro=1.1;
+    for(let i=0;i<8;i++){const a=i*TAU/8+TAU/16;i?oct.lineTo(Math.cos(a)*Ro,Math.sin(a)*Ro):oct.moveTo(Math.cos(a)*Ro,Math.sin(a)*Ro);}
+    const hole=new T.Path();hole.absarc(0,0,.87,0,TAU,true);oct.holes.push(hole);
+    const ring=new T.Mesh(new T.ExtrudeGeometry(oct,{depth:.1,bevelEnabled:true,bevelThickness:.025,bevelSize:.025,bevelSegments:3,curveSegments:96}),reg(Object.assign(polish.clone(),{roughness:.36,metalness:.82,envMapIntensity:1.6})));
+    ring.position.z=.125;bezelG.add(ring);
+    const inner=new T.Mesh(new T.RingGeometry(.87,.9,128),polish);inner.position.z=.255;bezelG.add(inner);
+    for(let i=0;i<8;i++){
+      const a=i*TAU/8+TAU/16,screw=cylZ(.05,.05,.03,polish,24);
+      screw.position.set(Math.cos(a)*.97,Math.sin(a)*.97,.27);bezelG.add(screw);
+    }
+  }else{
+    bezelG.add(lathe([[.875,.12],[.96,.12],[.993,.145],[.995,.188],[.983,.211],
+                      [.95,.234],[.918,.245],[.895,.239],[.877,.215],[.875,.12]],bzMat,192));
+    bezelG.add(lathe([[.889,.218],[.9,.225],[.91,.238],[.899,.24],[.889,.218]],polish,192));
+  }
 
   const crystalG=new T.Group();
   const radius=.9, curvature=5.8, edgeAngle=Math.asin(radius/curvature);
@@ -537,7 +597,7 @@ function buildCalibre(opts){
       const part=name==='case'?P.caseG:P[name];
       const e=layerTravel(E,i);
       part.position.z=distance*e;
-      part.rotation.y=REDUCED?0:Math.sin((o.t||0)*.7+i)*e*.04;
+      part.rotation.y=0;   // layers stay perfectly parallel: a clean exploded stack
     });
     fade(P.crystal,f);fade(P.dial,f);fade(P.hands,f);
     const br=o.brace===undefined?1:o.brace;
@@ -545,11 +605,11 @@ function buildCalibre(opts){
     fade(strapGroups[strapKind],br);
     strapGroups[strapKind==='steel'?'leather':'steel'].visible=false;
     // At rest the original photographed indices remain visible without duplicate markers.
-    luminousPlots.visible=lu>.015;
+    luminousPlots.visible=lu>.015||Boolean(opts.procedural);
     lume.emissiveIntensity=.012+lu*1.45;
     const ei=1-.88*(o.dark||0);
     if(Math.abs(ei-lastEI)>.002){lastEI=ei;mats.forEach(m=>{m.envMapIntensity=(m===dialMat ? .25 : .52)*ei})}
-    const d=new Date(),s=d.getSeconds()+d.getMilliseconds()/1000,m=d.getMinutes()+s/60,h=d.getHours()%12+m/60;
+    const d=clockNow(lu),s=d.getSeconds()+d.getMilliseconds()/1000,m=d.getMinutes()+s/60,h=d.getHours()%12+m/60;
     hourH.rotation.z=-h*PI/6;minH.rotation.z=-m*PI/30;secH.rotation.z=-s*PI/30;
     const t=o.t||0,ang=o.ang||0;
     mvF.update(ang,t);mvB.update(ang,t);
@@ -724,6 +784,7 @@ async function buildModel(source,opts){
     || names.get('anchorgear') || gears[0]?.[0] || parts.movement;
   const hinges=[];
   root.traverse(node=>{if(node.userData.strapHinge)hinges.push(node)});
+  for(const hinge of hinges)hinge.position.y-=hinge.userData.strapHinge*STRAP_TUCK;
   const plots=names.get('luminousplots');
   if(authored)fitBatons(plots,opts.modelId);
   const rearBalance=names.get('balancerear');
@@ -733,7 +794,7 @@ async function buildModel(source,opts){
     travelLayers.forEach(([key,distance],i)=>{
       const travel=layerTravel(o.E||0,i);
       layers[key].position.z=distance*travel;
-      layers[key].rotation.y=REDUCED?0:Math.sin((o.t||0)*.7+i)*travel*.04;
+      layers[key].rotation.y=0;
     });
     const front=o.front??1;
     for(const key of ['crystal','bezel','hands','dial'])fade(layers[key],front);
@@ -741,7 +802,7 @@ async function buildModel(source,opts){
     for(const hinge of hinges)hinge.rotation.x=hinge.userData.strapHinge*(o.open||0)*.74;
     if(plots)plots.visible=(o.lume||0)>.01;
     if(rearBalance)rearBalance.rotation.z=Math.sin((o.t||0)*7)*1.25;
-    const d=new Date(),s=d.getSeconds()+d.getMilliseconds()/1000,m=d.getMinutes()+s/60,h=d.getHours()%12+m/60;
+    const d=clockNow(o.lume||0),s=d.getSeconds()+d.getMilliseconds()/1000,m=d.getMinutes()+s/60,h=d.getHours()%12+m/60;
     const angle=[-h*PI/6,-m*PI/30,-s*PI/30,(o.ang||0)*.32,Math.sin((o.t||0)*7+(o.ang||0))*.9];
     ['hour','minute','second','rotor','balance'].forEach((key,i)=>{
       parts[key]?.quaternion.copy(pivots[i]);
@@ -784,7 +845,7 @@ function build(opts={}){
     const aniso=opts.aniso || opts.renderer?.capabilities.getMaxAnisotropy() || 8;
     const [dialSurface,strapSurface]=await Promise.all([
       loadDialSurface(T,opts.modelId,aniso).catch(error=>{
-        console.warn('ORIEL could not load the dial finish.',error);return null;
+        console.warn('VALDOR could not load the dial finish.',error);return null;
       }),
       loadStrapSurface(T,opts.modelId,aniso)
     ]);
@@ -794,7 +855,7 @@ function build(opts={}){
   if(opts.glb&&registered(opts.glb)){
     ready=loadModel(opts.glb,opts.renderer,opts.onProgress||(()=>{}))
       .then(gltf=>buildModel(gltf.scene,opts)).then(mount).catch(error=>{
-        console.warn('ORIEL could not use '+opts.glb+'. Using the photo-matched assembly.',error);
+        console.warn('VALDOR could not use '+opts.glb+'. Using the photo-matched assembly.',error);
         return fallback();
       });
   }else{
@@ -819,7 +880,7 @@ function studioEnvironment(renderer,scene){
     scene.environment=ambient.texture;
     pm.dispose();
     hdr.dispose();
-  }).catch(error=>console.warn('ORIEL studio HDRI unavailable. Using studio lights.',error));
+  }).catch(error=>console.warn('VALDOR studio HDRI unavailable. Using studio lights.',error));
 }
 
 // A broad studio contact shadow follows the case on the horizontal sweep.
@@ -839,7 +900,7 @@ function studioShadow(){
 
 function createPipeline(renderer,scene,camera){
   const mobile=matchMedia('(pointer: coarse)').matches;
-  let ratio=mobile ? Math.min(devicePixelRatio||1,1.5) : Math.min(Math.max(devicePixelRatio||1,1.5),2);
+  let ratio=mobile ? Math.min(devicePixelRatio||1,1.25) : Math.min(devicePixelRatio||1,1.5);
   let width=1,height=1,frames=0,total=0,composer,bloom;
   renderer.setPixelRatio(ratio);
   const vignette={uniforms:{tDiffuse:{value:null},glow:{value:null},amount:{value:0},
@@ -869,7 +930,7 @@ function createPipeline(renderer,scene,camera){
     }
   `};
   if(!mobile&&!REDUCED&&(devicePixelRatio||1)<=2){
-    composer=new EffectComposer(renderer);
+    composer=new EffectComposer(renderer,new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:2}));
     composer.addPass(new RenderPass(scene,camera));
     const aa=new ShaderPass(FXAAShader);
     composer.addPass(aa);
@@ -883,6 +944,15 @@ function createPipeline(renderer,scene,camera){
     composer.resizeAA=()=>aa.material.uniforms.resolution.value.set(1/(width*ratio),1/(height*ratio));
   }
   return {
+    setRatio(r){
+      ratio=r;
+      renderer.setPixelRatio(r);
+      renderer.setSize(width,height,false);
+      composer?.setPixelRatio(r);
+      composer?.setSize(width,height);
+      composer?.resizeAA();
+      bloom?.setSize(Math.max(1,Math.round(width*r*.5)),Math.max(1,Math.round(height*r*.5)));
+    },
     resize(w,h){
       width=w;height=h;
       renderer.setSize(w,h,false);
@@ -922,4 +992,21 @@ function createPipeline(renderer,scene,camera){
 
 const Watch={build,makeEnv,studioEnvironment,studioShadow,createPipeline,THEMES};
 window.Watch=Watch;
-export { T, Watch };
+
+// While the case is taken apart each layer also drifts off the axis, so every part reads on its own.
+// [x, y, tilt about x, tilt about z] in model units.
+const SCATTER={crystal:[0,0,0,.0],bezel:[0,0,0,.35],hands:[0,0,0,-.9],
+  dial:[0,0,0,.0],case:[0,0,0,-.18],movement:[0,0,0,.55],caseback:[0,0,0,-.4]};
+function scatterParts(parts,amount,time,k=1){
+  const ease=amount*amount*(3-2*amount);
+  Object.keys(SCATTER).forEach((key,i)=>{
+    const part=parts[key],[x,y,rx,rz]=SCATTER[key];
+    if(!part)return;
+    const drift=Math.sin(time*.8+i*1.7)*ease;
+    part.position.x=(x*k+drift*.04)*ease;
+    part.position.y=(y*k+Math.cos(time*.65+i*2.1)*.03*ease)*ease;
+    part.rotation.x=(rx+drift*.05)*ease;
+    part.rotation.z=(rz+drift*.04)*ease;
+  });
+}
+export { T, Watch, scatterParts };

@@ -1,4 +1,4 @@
-# ORIEL Watch Experience
+# VALDOR Watch Experience (concept project, fictional maison)
 
 A fictional watch collection with a scroll driven 3D experience and a configurator. The bag is stored in the browser. Checkout is a demo.
 
@@ -18,9 +18,17 @@ The home page opens on the assembled 3D watch (Aurelia by default). The same mod
 
 In the shop, choose a view, drag the watch, or select a finish to enter 3D. Side turns the case through 90°. Back exposes the rotor, Anatomy separates the layers, and Lume lowers the lights around the luminous hands and markers. Dial finishes affect the lacquer while preserving the printed and metallic details. The steel option has individual links and the leather strap has a textured surface and lining. The selection is stored locally and carried back to the home page.
 
+## Visual effects (all procedural, no build step)
+
+- **Opening** (`home.js`): white dust is sampled from the real watch meshes, spirals in, and a scan line turns it into the steel watch in the exact hero pose. The wordmark is built from particles too. The film then plays by itself like a video; any wheel, touch or key press hands control back to the scroll.
+- **Glossy floor** (`floor-mirror.js`): the watch is mirrored in a black glossy floor in the opening and closing poses. The scene is drawn a second time from a camera mirrored in the floor plane, blurred and faded with distance. Phones get a smaller picture that is refreshed every other frame, and slow machines drop it automatically.
+- **Model switch in the shop** (`watch-morph.js`, `shop-scene.js`): the shown watch dissolves into dust from the bottom up, then the next one gathers out of dust. Reduced-motion users get the plain swap.
+- **Page transitions** (`models.js`, `style.css`): a black curtain with falling white streaks.
+- **Collection thumbnails** (`assets/thumbs/*.webp`): captured from the shop canvas (`shop.html?w=<id>&capture=1`, wait until the dust has settled, crop to 5:6). Recapture them after changing a model.
+
 ## Add product assets
 
-Four Draco-compressed, photo-matched ORIEL models are included under `assets/models/`. To replace a model or add photos, add each new deployed path to the set in `assets.js`. The inventory lets the static site distinguish omitted optional assets from files it should request. Include only the files you deployed.
+Four Draco-compressed, photo-matched VALDOR models are included under `assets/models/`. To replace a model or add photos, add each new deployed path to the set in `assets.js`. The inventory lets the static site distinguish omitted optional assets from files it should request. Include only the files you deployed.
 
 - `assets/models/{abyssal,aurelia,nocturne,sylva}.glb` supplies the four product meshes. The paths are defined in `models.js`. Missing, invalid, or incompatible models use the built-in watch.
 - `assets/img/{abyssal,aurelia,nocturne,sylva}.jpg` supplies the primary collection photos. Add `-detail.jpg` for each hover detail and `assets/img/movement.jpg` for the macro strip. Optional `-320.jpg` and `-640.jpg` copies of each image populate the responsive source set. A neutral studio panel stands in for a missing image.
@@ -47,9 +55,9 @@ Edit `NODE_NAMES` at the top of `watch.js` for different exporter names. Matchin
 - [Three.js 0.160.1](https://www.npmjs.com/package/three/v/0.160.1) and its addons are MIT licensed. See `vendor/three/LICENSE`.
 - [Draco](https://github.com/google/draco) and [Basis Universal](https://github.com/BinomialLLC/basis_universal) are Apache 2.0 licensed. Their license files are beside the decoders.
 - [Bodoni Moda](https://fontsource.org/fonts/bodoni-moda) and [Manrope](https://fontsource.org/fonts/manrope) are distributed by Fontsource under the SIL Open Font License. See `vendor/fonts/` for the notices.
-- The four bundled GLBs are ORIEL reconstructions derived from the existing product photographs and the original project geometry in commit `7089773`. They include individually named watch parts, hand pivots, gear ratios, strap hinges and material roles. The runtime can rebuild the watch if a download fails.
+- The four bundled GLBs are VALDOR reconstructions derived from the existing product photographs and the original project geometry in commit `7089773`. They include individually named watch parts, hand pivots, gear ratios, strap hinges and material roles. The runtime can rebuild the watch if a download fails.
 - The Aurelia 3D dial uses project-drawn minute divisions, a date aperture and a 1536 px print mask in `assets/materials/dials/aurelia-print.png`. The lettering uses rasterized DejaVu Serif and Sans. [DejaVu font license](https://dejavu-fonts.github.io/License.html)
-- The ORIEL favicon, 3D reconstruction, gear train, procedural metal finishes and lume are project artwork. The internal construction is an interpretation of the first revision’s ORI-01 movement. Original CAD and rear photographs for the photographed watches were not supplied.
+- The VALDOR favicon, 3D reconstruction, gear train, procedural metal finishes and lume are project artwork. The internal construction is an interpretation of the first revision’s ORI-01 movement. Original CAD and rear photographs for the photographed watches were not supplied.
 
 ### Studio photography
 

@@ -1,5 +1,5 @@
 import { readPortrait, savePortrait, updatePortrait } from './portrait.js';
-/* ORIEL — shop: multi-model 3D configurator + bag */
+/* VALDOR — shop: multi-model 3D configurator + bag */
 (function(){
 'use strict';
 const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
@@ -13,7 +13,7 @@ const saved=readPortrait();
 const state={m:MD.find(m=>m.id===qid) ?? MD.find(m=>m.id===saved.model) ?? MD[0],theme:'original',strap:'leather'};
 let dialTint=saved.model===state.m.id?saved.theme:null;
 state.theme=dialTint??'original';
-state.strap=saved.model===state.m.id&&saved.strap==='steel'?'steel':'leather';
+state.strap=saved.model===state.m.id?(saved.strap==='steel'?'steel':'leather'):(state.m.strap||'leather');
 const price=(m,t,s)=>m.p+FINISH[t].p+STRAP[s].d;
 
 /* bag */
@@ -57,7 +57,7 @@ const portrait = $('#portrait');
 const canvas = $('#shop-canvas');
 const note = $('#view-note');
 let view = 'front';
-let wantsScene = dialTint !== null;
+let wantsScene = true;
 let viewer;
 let viewerPromise;
 let selection = 0;
@@ -83,7 +83,7 @@ function updateButtons() {
 function showFallback() {
   unavailable = true;
   view = 'front';
-  stage.dataset.render = 'photo';
+  stage.dataset.render = 'fallback';
   canvas.tabIndex = -1;
   note.textContent = '3D is unavailable on this device. Showing the studio photograph.';
   updateButtons();
@@ -101,12 +101,15 @@ async function showModel(resetView = false) {
     viewer = await viewerPromise;
     if (request !== selection || unavailable) return;
     if (viewer.activeModel !== model.id) {
-      note.textContent = 'Loading the watch…';
+      // While the old watch is still dissolving, the dust is the loading state: only say so if it drags on.
+      const quiet = stage.dataset.render === 'mesh';
+      const timer = setTimeout(() => {if (request === selection) note.textContent = 'Loading the watch…';},quiet ? 1400 : 0);
       const loaded = await viewer.load(model,fraction => {
-        if (request === selection && fraction < 1) note.textContent = 'Loading the watch… '+Math.round(fraction*100)+'%';
-      });
+        if (request === selection && fraction < 1 && !quiet) note.textContent = 'Loading the watch… '+Math.round(fraction*100)+'%';
+      }).finally(() => clearTimeout(timer));
       if (request !== selection || unavailable) return;
-      viewer.mount(model, loaded);
+      const swapped = await viewer.mount(model, loaded);
+      if (!swapped || request !== selection || unavailable) return;
     }
     viewer.applyFinish(dialTint, state.strap);
     viewer.setView(view,resetView);
@@ -119,7 +122,7 @@ async function showModel(resetView = false) {
     note.textContent = 'Drag to rotate';
   } catch (error) {
     if (request !== selection) return;
-    console.warn('ORIEL: unable to start the 3D viewer.',error);
+    console.warn('VALDOR: unable to start the 3D viewer.',error);
     showFallback();
   }
 }
@@ -151,7 +154,7 @@ function refresh() {
   $('#mlead').textContent = state.m.d;
   $('#spec-case').textContent = state.m.mat;
   $('#spec-bezel').textContent = state.m.bezel;
-  document.title = 'ORIEL — Shop · '+state.m.n;
+  document.title = 'VALDOR — Shop · '+state.m.n;
   canvas.setAttribute('aria-label',state.m.n+' in 3D. Drag or use the arrow keys to rotate.');
   markSelection('#sw button','c',dialTint ?? 'original');
   markSelection('#models button','m',state.m.id);
@@ -168,8 +171,12 @@ $('#models').addEventListener('click',event=>{
   view = 'front';
   selection++;
   pendingCamera = null;
-  viewer?.pause();
-  stage.dataset.render = 'photo';
+  // With a live 3D watch on screen it dissolves into dust and the next one gathers; otherwise show the loading state.
+  const morphing = !unavailable && !!viewer?.dissolve();
+  if (!morphing) {
+    viewer?.pause();
+    stage.dataset.render = unavailable ? 'fallback' : 'loading';
+  }
   if (!unavailable) note.textContent = '';
   const url = new URL(location.href);
   url.searchParams.set('w',state.m.id);
@@ -245,12 +252,7 @@ canvas.addEventListener('keydown',event=>{
 
 refresh();
 updatePhoto();
-try{
-  if(sessionStorage.getItem('oriel-transition')===state.m.id){
-    portrait.querySelector('img').style.viewTransitionName='oriel-product';
-    sessionStorage.removeItem('oriel-transition');
-  }
-}catch{}
+try{sessionStorage.removeItem('oriel-transition')}catch{}
 updateButtons();
 showModel();
 })();

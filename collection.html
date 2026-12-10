@@ -4,59 +4,59 @@
 <meta charset="UTF-8">
 <link rel="icon" href="assets/oriel.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ORIEL — Collection</title>
+<title>VALDOR — Collection</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="dark.css">
 </head>
 <body class="col">
 <header class="nav solid">
-  <a class="logo" href="index.html">ORIEL</a>
-  <nav class="tabs"><a href="index.html">Experience</a><a href="collection.html">Collection</a></nav>
+  <a class="logo" href="index.html">VALDOR</a>
+  <nav class="tabs"><a href="index.html">Experience</a><a href="collection.html">Collection</a><a href="atelier.html">Atelier</a></nav>
   <a class="pill" href="shop.html">Shop</a>
 </header>
 <main>
   <div class="col-head">
     <p class="eyebrow">The collection</p>
     <h1>The watch<br><em>collection.</em></h1>
-    <p class="lead">Four watches, one maison. Pick one to see it in 3D and make it yours.</p>
+    <p class="lead">Twelve watches, one maison. Pick one to see it in 3D and make it yours.</p>
   </div>
   <div class="cards" id="cards"></div>
-  <figure class="macro reveal">
-    <div class="photo" id="macro-photo"></div>
-    <figcaption><span>Calibre ORI-01</span><strong>The open-work dial.</strong>Bridges frame the wheels beneath the hands.</figcaption>
-  </figure>
-  <div class="cards" id="more-cards"></div>
 </main>
 <footer class="foot">
-  <h2 class="giant">ORIEL</h2>
+  <h2 class="giant">VALDOR</h2>
   <p class="note">Concept project · fictional maison · no real products are sold</p>
 </footer>
 <script src="assets.js"></script>
 <script src="models.js"></script>
+<script type="importmap">
+{"imports":{"three":"./vendor/three/build/three.module.min.js","three/addons/":"./vendor/three/examples/jsm/"}}
+</script>
+<script src="ambient.js" defer></script>
+<script type="module" src="dust-bg.js"></script>
 <script>
 (() => {
   const assets=window.ORIEL_ASSETS;
-  function photo(frame,stem,alt,secondary=false){
-    const path='assets/img/'+stem;
-    if(!assets.has(path+'.jpg'))return;
+  function photo(frame,stem,alt,thumb=false){
+    const path=(thumb?'assets/thumbs/':'assets/img/')+stem;
+    const ext=thumb?'.webp':'.jpg';
+    if(!thumb&&!assets.has(path+'.jpg'))return;
     const img=document.createElement('img');
-    const macro=stem==='movement';
-    img.width=macro?406:secondary?({abyssal:313,aurelia:384,nocturne:367,sylva:353}[stem.split('-')[0]]):640;
-    img.height=macro?268:secondary?img.width:768;
+    img.width=640;
+    img.height=768;
     img.loading='lazy';
     img.decoding='async';
     img.alt=alt;
-    if(secondary)img.className='alternate';
-    const sizes=[320,640].filter(w=>assets.has(path+'-'+w+'.jpg'));
+    const sizes=thumb?[]:[320,640].filter(w=>assets.has(path+'-'+w+'.jpg'));
     img.srcset=[...sizes.map(w=>path+'-'+w+'.jpg '+w+'w'),
-      ...(!sizes.includes(640)?[path+'.jpg '+img.width+'w']:[])].join(', ');
-    img.sizes=macro?'(max-width: 480px) 85vw, 406px':secondary?'(max-width: 640px) 28vw, 180px':'(max-width: 640px) 90vw, 44vw';
+      ...(!sizes.includes(640)?[path+ext+' '+img.width+'w']:[])].join(', ');
+    img.sizes='(max-width: 640px) 90vw, (max-width: 1100px) 44vw, 22vw';
     img.addEventListener('load',()=>img.classList.add('loaded'),{once:true});
     img.addEventListener('error',()=>img.remove(),{once:true});
-    img.src=path+'.jpg';
+    img.src=path+ext;
     frame.append(img);
   }
 
-  const rows=['cards','more-cards'].map(id=>document.getElementById(id));
+  const grid=document.getElementById('cards');
   window.ORIEL_MODELS.forEach((model,i)=>{
     const card=document.createElement('a');
     card.className='card reveal';
@@ -65,25 +65,15 @@
       '</h3><small>'+model.t+' · '+model.mat+'</small><b>€'+model.p.toLocaleString('en-US')+
       '</b><span class="go">View in 3D →</span></div>';
     const frame=card.querySelector('.photo');
-    photo(frame,model.id,model.n);
-    photo(frame,model.id+'-detail','',true);
-    card.addEventListener('pointerenter',()=>card.classList.add('interactive'));
-    card.addEventListener('pointerleave',()=>card.classList.remove('interactive'));
-    card.addEventListener('click',e=>{
-      if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
-      const image=frame.querySelector('img.loaded');
-      if(!image)return;
-      if(!('onpageswap' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-      image.style.viewTransitionName='oriel-product';
-      card.dataset.sharedTransition='true';
-      try{sessionStorage.setItem('oriel-transition',model.id)}catch{}
-    });
-    rows[Math.floor(i/2)].append(card);
+    photo(frame,model.id,model.n,true);
+    grid.append(card);
   });
-  addEventListener('pageshow',event=>{
-    if(event.persisted)document.querySelectorAll('.card img').forEach(img=>img.style.viewTransitionName='');
+  if(matchMedia('(hover:hover) and (pointer:fine)').matches)grid.addEventListener('pointermove',e=>{
+    const ph=e.target.closest('.card')?.querySelector('.photo');if(!ph)return;
+    const r=ph.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+    ph.style.setProperty('--ry',((x-.5)*10).toFixed(2)+'deg');ph.style.setProperty('--rx',((.5-y)*8).toFixed(2)+'deg');
+    ph.style.setProperty('--gx',(x*100).toFixed(1)+'%');ph.style.setProperty('--gy',(y*100).toFixed(1)+'%');
   });
-  photo(document.getElementById('macro-photo'),'movement','Detail of the ORI-01 movement');
   const reveals=document.querySelectorAll('.reveal');
   if('IntersectionObserver' in window){
     const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{

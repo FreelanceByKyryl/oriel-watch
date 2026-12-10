@@ -4,6 +4,7 @@ const RADIUS_Z = 1.40;
 const START = Math.asin(1.07 / RADIUS_Y);
 const SWEEP = Math.PI - START;
 const surfaceCache = new Map();
+export const STRAP_TUCK = .10;
 
 export function loadStrapSurface(T, modelId, aniso = 8) {
   const id = ['abyssal', 'aurelia', 'nocturne', 'sylva'].includes(modelId) ? modelId : 'sylva';
@@ -115,10 +116,13 @@ function linkPlate(T, centre) {
 
 // The GLB supplies the per-link pivots and taper. The close-up profile is shared by all instances.
 export function finishBracelet(T, bracelet) {
-  const bridges=[];
+  const bridges=[], centreOf=new Map();
   bracelet?.traverse(mesh => {
     if(!mesh.isInstancedMesh)return;
-    const centre=mesh.material.roughness<.18;
+    // Both bracelet halves share their materials: decide once per material, before it is edited below,
+    // otherwise the second half is mistaken for a side row and loses its tongues and end link.
+    if(!centreOf.has(mesh.material))centreOf.set(mesh.material,mesh.material.roughness<.18);
+    const centre=centreOf.get(mesh.material);
     mesh.geometry=linkPlate(T,centre);
     mesh.material.color.set(centre ? 0xbec4c7 : 0xb9bec1);
     mesh.material.metalness=.94;
@@ -176,6 +180,7 @@ export function buildStraps(T, opts = {}, materials) {
     const frame = bandFrame(0,side);
     pivot.position.set(0,frame.y,frame.z);
     content.position.copy(pivot.position).negate();
+    pivot.position.y -= side * STRAP_TUCK;   // slide the band under the case so it meets the lugs without a gap
     pivot.add(content);
     parent.add(pivot);
     hinges.push({pivot,side});
